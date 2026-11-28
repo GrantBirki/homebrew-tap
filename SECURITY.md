@@ -56,6 +56,10 @@ For this batch only, the owner authorized a minimum release age of four complete
 | [osv-scanner 2.7.1](https://github.com/google/osv-scanner/releases/tag/v2.7.1) | 2026-11-09T04:15:04Z | `02f96a40691c2d155fdda799af436e111231e365` | `35472c072bca6571df8019843c3d2c2c7379160cc2c32fa1fe4c68f86cdd7704` |
 | [yq 4.54.3](https://github.com/mikefarah/yq/releases/tag/v4.54.3) | 2026-11-09T04:51:53Z | `f2944b823f84906a127dbd29e4c2a3e60c4e550e` | `93143d49b2a3bd6cb723477f585366b29f70c636af4653191d61b49b0c47de7f` |
 
+### Cloudflared early adoption
+
+The owner approved cloudflared 2026.11.2 before its seven-day cooldown ends. This exception applies only to the reviewed Homebrew core recipe and requires verification of every retained bottle.
+
 ### One-time Secretive 4.0.0 override
 
 On September 30, 2026, the owner explicitly authorized early adoption of [Secretive 4.0.0](https://github.com/maxgoedjen/secretive/releases/tag/v4.0.0) before its October 5, 2026 03:08:01 UTC cooldown deadline under the 14-day policy then in effect. This is an owner override for this release only, not a security advisory or incident exception. It applies only to upstream commit `54e0d00d87e207377101b0ea6ddfa624cd1a1c16` and the `Secretive.zip` SHA-256 `877517e212938ffb7048bc7b6811e992194ba4b3eaa4dae36405b6303d1ac1fa`. The provenance exception references this decision. All artifact, signing, quarantine, and review requirements remain in force; other releases retain the normal cooldown and exception policy.

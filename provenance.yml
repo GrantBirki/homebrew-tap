@@ -114,6 +114,36 @@ formulae:
         sonoma: 033b483e2d1b96c314365048f59a80a83c1827a82bcad99d7b7bc5ef90aa0f77
         arm64_linux: d0211b0cbe32b5b14b76a02a1a15f47c96f677c35102739a3789fb376183b5e4
         x86_64_linux: 3d5a088fbd751c14317ee725a3b9751b835bf0a5ecbd4cfa7671ef90ce8ca922
+  cloudflared:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_commit: 525ea535743ae163b3b891bb57804c8c7f83b30d
+    recipe_path: Formula/c/cloudflared.rb
+    recipe_blob: 5028e16f608bd5532ac1f8e152c0f9e1a59a4596
+    local_file_sha256: 946b3fec5553f71cb82e6b0db9b5e608c6456c84e8be42f5b00ece7c30a40937
+    version: 2026.11.2
+    release_published_at: '2026-11-23T13:10:20Z'
+    release_evidence:
+      description: GitHub release publication time.
+      reference: https://github.com/cloudflare/cloudflared/releases/tag/2026.11.2
+    adopted_at: '2026-11-28T22:05:37Z'
+    adoption_commit: 1d7e340a3ed9b4b4629d5bb6808081132e3e1f17
+    adoption_reason: Add an optional pinned Cloudflare CLI.
+    cooldown_exception:
+      reason: Owner approved early adoption of this release only.
+      reference: https://github.com/GrantBirki/homebrew-tap/blob/main/SECURITY.md#cloudflared-early-adoption
+    legacy_baseline:
+    local_changes:
+    - Removed the mutable head spec and pinned the core bottle root.
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-11-28T22:06:54Z'
+      digests:
+        arm64_golden_gate: ceed6574cff9c25763451e72dcc74f35dc1b92ec0d045474d56edc775bcd6fcc
+        arm64_tahoe: d6377016018c06d34d81c26ec39a74b632b5a29f238a39b6a065773de02afa66
+        arm64_sequoia: c4612aecd44544faa5dfabe73ebfa839fa0158782362b613fda1a8f085d9da9f
+        arm64_linux: 40243bca86d49e819ee2b32f6f36fd456d56f378f8b004156d83ba8fa8e97a16
+        x86_64_linux: c81eb38417bbee0ed2266f12c3e42189e7295748d2146ed097a38625c7642295
   dfu-programmer:
     source_type: homebrew-core
     recipe_repository: Homebrew/homebrew-core

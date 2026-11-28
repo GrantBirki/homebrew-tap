@@ -77,13 +77,13 @@ exactly once.
 
 The current formula provenance families are:
 
-- Core recipe snapshots: ansible, bash, bat, dfu-programmer, eza, ffmpeg, git-lfs, gnupg, hugo, imagemagick, libyaml, llama.cpp, osv-scanner, pinentry-mac, ripgrep, rustup, swiftformat, swiftlint, tfenv, tree, and yq.
+- Core recipe snapshots: ansible, bash, bat, cloudflared, dfu-programmer, eza, ffmpeg, git-lfs, gnupg, hugo, imagemagick, libyaml, llama.cpp, osv-scanner, pinentry-mac, ripgrep, rustup, swiftformat, swiftlint, tfenv, tree, and yq.
 - Direct upstream release assets:
   gh, tart, and vector.
 - Personal upstream release assets:
   uninstall and rust-template.
 
-The default Brewfile contains 25 tap formulae. **rust-template** remains available from the tap but intentionally stays outside the default Brewfile.
+The default Brewfile contains 25 tap formulae. **cloudflared** and **rust-template** remain available from the tap but intentionally stay outside the default Brewfile.
 
 The eleven tap casks in the default Brewfile are:
 
