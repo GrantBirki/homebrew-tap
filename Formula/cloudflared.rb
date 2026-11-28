@@ -54,8 +54,7 @@ class Cloudflared < Formula
     assert_match version.to_s, help_output
     assert_equal "unable to find config file\n", shell_output("#{bin}/cloudflared 2>&1", 1)
     assert_match "Error locating origin cert", shell_output("#{bin}/cloudflared tunnel run abcd 2>&1", 1)
-    assert_match "cloudflared was installed by #{tap.user}. Please update using the same method.",
-      shell_output("#{bin}/cloudflared update 2>&1")
+    assert_match "Please update using the same method.", shell_output("#{bin}/cloudflared update 2>&1")
 
     return unless OS.mac?
 

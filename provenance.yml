@@ -120,7 +120,7 @@ formulae:
     recipe_commit: 525ea535743ae163b3b891bb57804c8c7f83b30d
     recipe_path: Formula/c/cloudflared.rb
     recipe_blob: 5028e16f608bd5532ac1f8e152c0f9e1a59a4596
-    local_file_sha256: 946b3fec5553f71cb82e6b0db9b5e608c6456c84e8be42f5b00ece7c30a40937
+    local_file_sha256: 756937a5cff9cae589f1933b542ecefba23a9f91b2d6c33812729c915ac770a1
     version: 2026.11.2
     release_published_at: '2026-11-23T13:10:20Z'
     release_evidence:
@@ -135,6 +135,7 @@ formulae:
     legacy_baseline:
     local_changes:
     - Removed the mutable head spec and pinned the core bottle root.
+    - Check the updater refusal for both core bottles and tap source builds.
     bottles:
       repository: Homebrew/homebrew-core
       verified_at: '2026-11-28T22:06:54Z'
