@@ -937,18 +937,18 @@ casks:
   espresso:
     source_type: personal-release
     upstream_repository: grantbirki/espresso
-    upstream_tag: v0.2.0
-    upstream_commit: 8cd7e197c75b8a8a3725f972f34626869ebf5789
-    local_file_sha256: 585d69c47bd1e0b7d9e2dd8d7d77485e2e59866dcd040d67ea09fcf03cd1f726
-    version: 0.2.0
-    release_published_at: '2026-11-11T21:11:58Z'
+    upstream_tag: v0.3.0
+    upstream_commit: d0e8177819a2c6c6ef5f9414810cd37df21e523e
+    local_file_sha256: bd76dfc48be1c0c88d87f22f45613954d84906dde12b236c497730ed0bfcf9d0
+    version: 0.3.0
+    release_published_at: '2026-11-29T23:21:40Z'
     release_evidence:
       description: GitHub release published_at
-      reference: https://github.com/GrantBirki/espresso/releases/tag/v0.2.0
-    adopted_at: '2026-11-11T21:13:29Z'
-    adoption_commit: 15ac42bff8ced7f6ebff71d3d84d5e880bd0b8f4
-    adoption_reason: Adopt Espresso v0.2.0 for thermal protection and the new app
-      icon. Verified Developer ID signing, Apple notarization, and release provenance.
+      reference: https://github.com/GrantBirki/espresso/releases/tag/v0.3.0
+    adopted_at: '2026-11-29T23:23:09Z'
+    adoption_commit: b0a8b8e52fd10bdab1f64a197b589f7e655d37a3
+    adoption_reason: Adopt Espresso v0.3.0 for the eight-hour Away mode. Verified
+      Developer ID signing, Apple notarization, and release provenance.
     cooldown_exception:
     legacy_baseline:
     local_changes:
@@ -956,7 +956,7 @@ casks:
       Gatekeeper and quarantine.
     - Restricted installation to Apple silicon.
     artifacts:
-      default: 5e2b848467918487b42b91622ebbaebbedb649a5b7908f667e1f423fd5179702
+      default: f46990eec4e6660cf1f02567b9398120df4a4e414c358eeb5c19c5e35b9e275f
   goreleaser:
     source_type: upstream-release
     upstream_repository: goreleaser/goreleaser
