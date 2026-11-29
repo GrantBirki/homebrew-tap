@@ -1,6 +1,6 @@
 cask "espresso" do
-  version "0.2.0"
-  sha256 "5e2b848467918487b42b91622ebbaebbedb649a5b7908f667e1f423fd5179702"
+  version "0.3.0"
+  sha256 "f46990eec4e6660cf1f02567b9398120df4a4e414c358eeb5c19c5e35b9e275f"
 
   url "https://github.com/grantbirki/espresso/releases/download/v#{version}/Espresso.zip"
   name "Espresso"
