@@ -4,5 +4,5 @@ source "https://rubygems.org"
 
 group :development do
   gem "rspec", "3.13.2"
-  gem "rubocop", "1.91.0"
+  gem "rubocop", "1.92.0"
 end
