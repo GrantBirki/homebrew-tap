@@ -937,17 +937,17 @@ casks:
   espresso:
     source_type: personal-release
     upstream_repository: grantbirki/espresso
-    upstream_tag: v0.4.0
-    upstream_commit: 5cee63e6c663bf8c09ef77b38a08282c84d1d9dd
-    local_file_sha256: e76ba43e014acc0dbdb4f9866316667e75885e6d9ff1dd24ce3559534e10fec7
-    version: 0.4.0
-    release_published_at: '2026-12-01T00:24:55Z'
+    upstream_tag: v0.4.1
+    upstream_commit: 4b14d5032df9c30c8a53b46bd464f0bd91e59720
+    local_file_sha256: eaf0b38fb5a884609112b2c71750ce35bce1e527b2e062cdf5572f1d80e48441
+    version: 0.4.1
+    release_published_at: '2026-12-01T06:24:06Z'
     release_evidence:
-      description: 'GitHub release published_at. Espresso.zip uploaded 2026-12-01T00:24:54Z. Verified SHA-256, release attestation, Developer ID signature and Apple notarization.'
-      reference: https://github.com/GrantBirki/espresso/releases/tag/v0.4.0
-    adopted_at: '2026-12-01T00:25:53Z'
-    adoption_commit: 5cd8c8903af892b5deac00a98dce089c9d01c711
-    adoption_reason: Adopt Espresso 0.4.0 so Away dims the built-in display while keeping the Mac and displays awake.
+      description: 'GitHub release published_at. Espresso.zip uploaded 2026-12-01T06:24:05Z. Verified SHA-256 and release attestation. The release workflow verified Developer ID, Team ID, Gatekeeper, and Apple notarization.'
+      reference: https://github.com/GrantBirki/espresso/releases/tag/v0.4.1
+    adopted_at: '2026-12-01T06:27:39Z'
+    adoption_commit: 610a8c2ac792139544626a1406c79eb78e0b1553
+    adoption_reason: Adopt Espresso 0.4.1 to show a filled indigo cup in the menu bar during Away mode.
     cooldown_exception:
     legacy_baseline:
     local_changes:
@@ -955,7 +955,7 @@ casks:
       Gatekeeper and quarantine.
     - Restricted installation to Apple silicon.
     artifacts:
-      default: 85007d4a289a344620f4cce1842fe846cb3f262270d5052de5f7a40823047448
+      default: 6d96aa050578b638cebb2d05e97158b6e700399dbaf583820ce5d32117e143e8
   goreleaser:
     source_type: upstream-release
     upstream_repository: goreleaser/goreleaser
