@@ -937,18 +937,17 @@ casks:
   espresso:
     source_type: personal-release
     upstream_repository: grantbirki/espresso
-    upstream_tag: v0.2.0
-    upstream_commit: 8cd7e197c75b8a8a3725f972f34626869ebf5789
-    local_file_sha256: 585d69c47bd1e0b7d9e2dd8d7d77485e2e59866dcd040d67ea09fcf03cd1f726
-    version: 0.2.0
-    release_published_at: '2026-11-11T21:11:58Z'
+    upstream_tag: v0.4.0
+    upstream_commit: 5cee63e6c663bf8c09ef77b38a08282c84d1d9dd
+    local_file_sha256: e76ba43e014acc0dbdb4f9866316667e75885e6d9ff1dd24ce3559534e10fec7
+    version: 0.4.0
+    release_published_at: '2026-12-01T00:24:55Z'
     release_evidence:
-      description: GitHub release published_at
-      reference: https://github.com/GrantBirki/espresso/releases/tag/v0.2.0
-    adopted_at: '2026-11-11T21:13:29Z'
-    adoption_commit: 15ac42bff8ced7f6ebff71d3d84d5e880bd0b8f4
-    adoption_reason: Adopt Espresso v0.2.0 for thermal protection and the new app
-      icon. Verified Developer ID signing, Apple notarization, and release provenance.
+      description: 'GitHub release published_at. Espresso.zip uploaded 2026-12-01T00:24:54Z. Verified SHA-256, release attestation, Developer ID signature and Apple notarization.'
+      reference: https://github.com/GrantBirki/espresso/releases/tag/v0.4.0
+    adopted_at: '2026-12-01T00:25:53Z'
+    adoption_commit: 5cd8c8903af892b5deac00a98dce089c9d01c711
+    adoption_reason: Adopt Espresso 0.4.0 so Away dims the built-in display while keeping the Mac and displays awake.
     cooldown_exception:
     legacy_baseline:
     local_changes:
@@ -956,7 +955,7 @@ casks:
       Gatekeeper and quarantine.
     - Restricted installation to Apple silicon.
     artifacts:
-      default: 5e2b848467918487b42b91622ebbaebbedb649a5b7908f667e1f423fd5179702
+      default: 85007d4a289a344620f4cce1842fe846cb3f262270d5052de5f7a40823047448
   goreleaser:
     source_type: upstream-release
     upstream_repository: goreleaser/goreleaser
