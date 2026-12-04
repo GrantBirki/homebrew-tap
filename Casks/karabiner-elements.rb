@@ -1,6 +1,6 @@
 cask "karabiner-elements" do
-  version "16.3.0"
-  sha256 "19cce7bed3d48a722242ca683bd1bae406b6a87fed520728d1c91dee175b75e4"
+  version "17.0.0"
+  sha256 "97730c7d4dc831cf2fb5b5ee534ed19f885b205bf8470bf6b201f932046a53aa"
 
   url "https://github.com/pqrs-org/Karabiner-Elements/releases/download/v#{version}/Karabiner-Elements-#{version}.dmg"
   name "Karabiner Elements"
@@ -16,7 +16,7 @@ cask "karabiner-elements" do
   depends_on macos: :ventura
 
   pkg "Karabiner-Elements.pkg"
-  binary "/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli"
+  binary "/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli"
 
   uninstall early_script: {
               executable: "/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/scripts/uninstall/remove_files.sh",
@@ -30,13 +30,16 @@ cask "karabiner-elements" do
               "org.pqrs.karabiner.karabiner_observer",
               "org.pqrs.karabiner.karabiner_session_monitor",
               "org.pqrs.karabiner.NotificationWindow",
+              "org.pqrs.service.agent.Karabiner-Console-User-Server-v3",
+              "org.pqrs.service.agent.Karabiner-Core-Service-v3",
             ],
+            quit:         "org.pqrs.Karabiner-Elements.Settings",
             signal:       [
               ["TERM", "org.pqrs.Karabiner-Menu"],
               ["TERM", "org.pqrs.Karabiner-NotificationWindow"],
             ],
             script:       {
-              executable: "/Library/Application Support/org.pqrs/Karabiner-Elements/uninstall_core.sh",
+              executable: "/Applications/Karabiner-Elements.app/Contents/Resources/uninstall_core.sh",
               sudo:       true,
             },
             pkgutil:      [
