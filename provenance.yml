@@ -1024,29 +1024,24 @@ casks:
   karabiner-elements:
     source_type: homebrew-cask
     recipe_repository: Homebrew/homebrew-cask
-    recipe_commit: f06ec02f5bd3ea26cc01c2a39f6a8823a7ae455d
+    recipe_commit: 4625a276aabca0c048e6b04c5e5510837f5a0147
     recipe_path: Casks/k/karabiner-elements.rb
-    recipe_blob: f0fc80893c515bc6129f6909e3a8e703688a0b75
-    local_file_sha256: bce1e615fc0537c207057a52abf61dacb9fe45ecc40198637f1ca63346ab313f
-    release_published_at: '2026-09-06T07:49:45Z'
+    recipe_blob: 4fda6981fd55fc4da1d6334966c7cfe8cdd88f3b
+    local_file_sha256: 73841f11e8a8d88a4a506059f7b9faf7c1cb893dd0ae13b714593cc4e6d4b53a
+    release_published_at: '2026-11-26T23:02:09Z'
     local_changes:
-    - Removed the deprecated verified URL parameter.
-    - Retain the macOS-only cask and existing livecheck/install/uninstall/zap declarations.
-    - Retain the existing macOS Ventura minimum; omit upstream legacy branches that
-      would expand this tap cask platform support.
-    version: 16.3.0
+    - Retain the macOS Ventura minimum and omit the upstream legacy branches.
+    - Preserve the tap's existing zap paths.
+    version: 17.0.0
     release_evidence:
-      description: GitHub release published_at; exact asset hash and native signing/notarization
-        independently verified
-      reference: https://github.com/pqrs-org/Karabiner-Elements/releases/tag/v16.3.0
-    adoption_reason: Adopt karabiner-elements 16.3.0 with independently verified checksum
-      and signed/notarized payloads, preserving existing architecture, operating-system,
-      installation, and uninstall boundaries.
+      description: GitHub release published_at and v17.0.0 tag at 6633a4a34ea931926c951dbab41d21a9dd6b0999, with the DMG SHA-256 independently verified against the release digest and Developer ID, Gatekeeper, and notarization checks on the installer and payload.
+      reference: https://github.com/pqrs-org/Karabiner-Elements/releases/tag/v17.0.0
+    adoption_reason: Fix GHSA-3xf6-mj44-3q6g and GHSA-rj4j-2pp3-m4ww and update the cask for the new CLI, service, and uninstall paths.
     legacy_baseline:
     artifacts:
-      default: 19cce7bed3d48a722242ca683bd1bae406b6a87fed520728d1c91dee175b75e4
-    adopted_at: '2026-10-22T05:43:45Z'
-    adoption_commit: 785772913588e032fc491fd1ee22b7aa8b54b065
+      default: 97730c7d4dc831cf2fb5b5ee534ed19f885b205bf8470bf6b201f932046a53aa
+    adopted_at: '2026-12-04T05:14:40Z'
+    adoption_commit: a30be121a0c74e25c60fbf1d2cd18c5eb662331e
     cooldown_exception:
   keepassxc:
     source_type: homebrew-cask
