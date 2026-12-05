@@ -47,6 +47,10 @@ llama.cpp 1.0.0 is adopted before the ordinary seven-day cooldown because it fix
 
 GoReleaser 2.20.2 is adopted before the ordinary seven-day cooldown because it includes fixes for [credential exposure](https://github.com/goreleaser/goreleaser/security/advisories/GHSA-7qv4-9g3j-wvq8), [secret logging](https://github.com/goreleaser/goreleaser/security/advisories/GHSA-gvxm-cvj4-qwvp), and [RPM macro injection](https://github.com/goreleaser/goreleaser/security/advisories/GHSA-rjp9-h7gp-wr7q), plus the [2.20.2 credential-redaction follow-up](https://github.com/goreleaser/goreleaser/releases/tag/v2.20.2). The macOS artifacts and full source commit are bound in `provenance.yml`. The selected binaries must not be executed before November 14, 2026 14:02:54 UTC, which is 48 hours after the later macOS artifact upload; repository parser checks do not execute them.
 
+### One-time Vector 0.63.0 override
+
+On December 4, 2026, the owner approved early adoption of [Vector 0.63.0](https://github.com/vectordotdev/vector/releases/tag/v0.63.0). The override applies to upstream commit `62db166791160b8fc567e127fc2bd4de55cfe665` and ARM macOS archive SHA-256 `9ee68426941755b74c5033fdad27e87484d0c4da607c5f41b379660fa2e9db1f`. The release was published on November 30 at 18:22:23 UTC. The archive cleared 48 hours on December 2 at 18:22:18 UTC. Future releases follow the ordinary seven-day cooldown.
+
 ### One-time November 2026 update override
 
 For this batch only, the owner authorized a minimum release age of four complete days for the exact releases below. This is an owner override for maintenance updates, not a security-incident exception. Future releases retain the normal seven-day cooldown. All checksum, provenance, signing, and artifact review requirements remain in force.
