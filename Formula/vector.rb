@@ -1,8 +1,8 @@
 class Vector < Formula
   desc "High-performance observability data pipeline"
   homepage "https://vector.dev/"
-  url "https://github.com/vectordotdev/vector/releases/download/v0.61.0/vector-0.61.0-arm64-apple-darwin.tar.gz"
-  sha256 "5e747594bb12c8d9ab85c16f2fb5e9fa35bc92911e17099a9721f7d833ae3503"
+  url "https://github.com/vectordotdev/vector/releases/download/v0.63.0/vector-0.63.0-arm64-apple-darwin.tar.gz"
+  sha256 "9ee68426941755b74c5033fdad27e87484d0c4da607c5f41b379660fa2e9db1f"
   license "MPL-2.0"
 
   depends_on arch: :arm64
