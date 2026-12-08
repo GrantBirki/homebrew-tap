@@ -1114,19 +1114,17 @@ casks:
   oneshot:
     source_type: personal-release
     upstream_repository: grantbirki/oneshot
-    upstream_tag: v1.2.13
-    upstream_commit: 126fc77822289279b4e2d40524c2d6974799d494
-    local_file_sha256: aed5fe35217ba9f833c55fdc549826071362c6d1bedea525bc78851c1a27399e
-    version: 1.2.13
-    release_published_at: '2026-11-08T03:20:21Z'
+    upstream_tag: v1.2.14
+    upstream_commit: 44568be0a4d249b82b97db8ca12ec499c966e699
+    local_file_sha256: c31ca9a8824e66a026d9f65e165c09c07f2ce1aacc41d0d58cd5f6cb74f1e52b
+    version: 1.2.14
+    release_published_at: '2026-12-07T18:30:06Z'
     release_evidence:
       description: GitHub release published_at
-      reference: https://github.com/GrantBirki/oneshot/releases/tag/v1.2.13
-    adopted_at: '2026-11-08T03:36:52Z'
-    adoption_commit: 895f5c521d77dcc53d7eb9d7a28bb0151e8c3172
-    adoption_reason: Adopt OneShot v1.2.13 for scrolling capture, preview, and drag-export
-      fixes, with verified checksum, Developer ID signature, and artifact provenance.
-      Notarization and Gatekeeper passed in upstream release CI.
+      reference: https://github.com/GrantBirki/oneshot/releases/tag/v1.2.14
+    adopted_at: '2026-12-07T18:35:13Z'
+    adoption_commit: d75062cedf2b3ebf46f82e9d035e95cfbc5d4d79
+    adoption_reason: Adopt OneShot v1.2.14 for security fixes in screenshot saving, discard, and window selection. Verified the archive checksum, provenance, Developer ID signature, notarization, and Gatekeeper acceptance.
     cooldown_exception:
     legacy_baseline:
     local_changes:
@@ -1134,7 +1132,7 @@ casks:
       Gatekeeper and quarantine.
     - Restricted installation to Apple silicon.
     artifacts:
-      default: 18332039dff3e4a3ce7a9a3886ab9d6881f009649be808aaa06620dd029b1620
+      default: d631528687481da5b9efdb3f1518d8f07b9d11192f32c6e9332701925af27d32
   osquery:
     source_type: upstream-release
     local_file_sha256: e2992b2545b77975a1434960f827b76aaf62e6fe4c853d2a31d1154dd60a5612
