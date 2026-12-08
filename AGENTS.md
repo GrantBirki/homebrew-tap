@@ -70,152 +70,15 @@ The following are deliberate decisions, not cleanup opportunities:
 If a request conflicts with one of these decisions, surface the conflict and
 ask rather than silently redesigning the tap.
 
-## Current Direct-Root Boundary
+## Changing the package inventory
 
-**provenance.yml** must cover every file under **Formula/** and **Casks/**
-exactly once.
+The [Brewfile](Brewfile) selects the default packages and grants trust to individual tap items. Keep optional tap packages opt-in. Vendoring an official entry or adding a tap package to the default install requires an explicit owner decision. For the optional Llama app, preserve the [telemetry and engine controls](docs/llama-app.md) and keep preference-writing and engine-install hooks out of the cask.
 
-The current formula provenance families are:
-
-- Core recipe snapshots: ansible, bash, bat, dfu-programmer, eza, ffmpeg, git-lfs, gnupg, hugo, imagemagick, libyaml, llama.cpp, osv-scanner, pinentry-mac, ripgrep, rustup, swiftformat, swiftlint, tfenv, tree, and yq.
-- Direct upstream release assets:
-  gh, tart, and vector.
-- Personal upstream release assets:
-  uninstall and rust-template.
-
-The default Brewfile contains 25 tap formulae. **rust-template** remains available from the tap but intentionally stays outside the default Brewfile.
-
-The eleven tap casks in the default Brewfile are:
-
-- alacritty
-- blender (Apple Silicon only)
-- blockblock
-- goreleaser
-- imageoptim
-- karabiner-elements
-- keepassxc
-- knockknock
-- osquery
-- santa
-- secretive
-
-The personal **espresso**, **oneshot**, and **shit** casks are also provenance
-tracked but intentionally remain outside the default Brewfile.
-
-The third-party **llama-app** cask is also provenance tracked but intentionally stays outside the default Brewfile. Its telemetry, updater, and managed-engine limits are documented in **docs/llama-app.md**. Do not add preference-writing or engine-install hooks to this cask.
-
-The official unqualified Brewfile entries are the version managers goenv,
-nodenv, pyenv, and rbenv, plus raspberry-pi-imager. Do not qualify those with
-this tap unless the owner explicitly decides to vendor them.
-
-When the intentional inventory changes, update all relevant policy surfaces:
-
-- The formula or cask file.
-- **provenance.yml**.
-- **Brewfile**, when it belongs in the default bootstrap.
-- **FORMULA_TOKENS** or **CASK_TOKENS** in
-  **lib/homebrew_tap/test_checks.rb**.
-- Tests and documentation that describe the boundary.
-
-The Brewfile policy rejects missing, extra, or duplicate tap entries so the 36-item trust boundary cannot widen silently.
-
-## Sources of Truth
-
-Use the following hierarchy:
-
-- Formula and cask files define what Homebrew installs.
-- **provenance.yml** defines which upstream recipe/release and direct
-  artifacts were reviewed.
-- **SECURITY.md** defines update, cooldown, signing, and exception policy.
-- **Brewfile** defines the default machine-bootstrap inventory and item trust.
-- **lib/homebrew_tap/** implements executable checks and the installer.
-- **script/** commands are the stable operator and CI interfaces.
-
-If documentation and executable policy disagree, stop and reconcile them in
-the same change. Do not weaken a check merely to make stale metadata pass.
-
-## Repository Layout
-
-- **Formula/*.rb**
-  - Vendored Homebrew formula DSL.
-  - Stable inputs and retained bottles are immutable and checksum bound.
-  - Core-derived bottle blocks use an explicit core GHCR root.
-- **Casks/*.rb**
-  - Vendored Homebrew cask DSL.
-  - Pinned casks may intentionally differ from current homebrew/cask.
-  - Personal unsigned casks preserve quarantine.
-- **Brewfile**
-  - Default bootstrap inventory.
-  - Grants trust to exact tap items and globally requires cask SHA-256.
-- **provenance.yml**
-  - Versioned direct-artifact provenance manifest.
-  - Never contains transitive dependency inventories.
-- **SECURITY.md**
-  - Human-readable threat model and update policy.
-- **lib/homebrew_tap/provenance.rb**
-  - Manifest validation and networked core bottle verification.
-- **lib/homebrew_tap/installer.rb**
-  - Homebrew 6 update, bundle install, repoint, and final receipt checks.
-- **lib/homebrew_tap/receipts.rb**
-  - Fail-closed installed receipt classification.
-- **lib/homebrew_tap/test_checks.rb**
-  - Deterministic supply-chain, parser, Brewfile, and workflow checks.
-- **script/install**
-  - Fresh-machine Bash wrapper that launches the Ruby installer with
-    Homebrew's Ruby.
-- **script/provenance**
-  - Offline policy checking and explicit networked formula verification.
-- **script/vulns**
-  - Optional live vulnerability scan using an already-installed brew-vulns
-    command.
-- **script/env**
-  - Shared project Ruby and Bundler environment.
-- **script/bootstrap**
-  - Installs only cached, vendored Ruby development dependencies.
-- **script/lint** and **script/test**
-  - Local CI entrypoints.
-- **.github/workflows/**
-  - Parse, policy, lint, and unit-test CI only. CI must not install Brewfile
-    packages.
+When adding or removing a recipe, update its entry in [provenance.yml](provenance.yml). When changing the default tap inventory, also update the Brewfile and the matching `FORMULA_TOKENS` or `CASK_TOKENS` in the [Brewfile policy checks](lib/homebrew_tap/test_checks.rb). Run `script/test` to check exact item trust, including platform-specific entries. Reconcile any disagreement between the documented policy and its checks in the same change.
 
 ## Provenance Manifest
 
-**provenance.yml** has schema version 1 and covers direct formula/cask
-artifacts only.
-
-Every entry contains:
-
-- source_type
-- local_file_sha256
-- version
-- release_published_at
-- Primary-source release_evidence
-- adopted_at
-- adoption_commit
-- A non-empty adoption_reason
-- cooldown_exception
-- legacy_baseline
-- local_changes
-
-Homebrew-derived entries additionally record:
-
-- recipe_repository
-- Full 40-character recipe_commit
-- Exact recipe_path
-- Full 40-character Git recipe_blob
-
-Direct release entries additionally record:
-
-- upstream_repository
-- upstream_tag
-- Full 40-character upstream_commit
-- Direct release-asset SHA-256 values
-
-Core formula entries also record:
-
-- The bottle repository, which must be Homebrew/homebrew-core
-- verified_at
-- The exact retained bottle tag-to-digest map
+[provenance.yml](provenance.yml) records the reviewed upstream source and direct artifacts for every formula and cask. Use the entry for the same source type and the [manifest validator](lib/homebrew_tap/provenance.rb) for its required fields. Record recipe identity for Homebrew snapshots and upstream tag, commit, and asset digests for direct releases.
 
 Core formulae may additionally record `recipe_patches`, mapping exact
 `Patches/<formula>/<filename>.patch` paths to Git blob and SHA-256 values.
@@ -278,37 +141,7 @@ Do not promote that setting to the workflow or installer environment generally.
 
 ## Release Cooldown
 
-The policy took effect on June 11, 2026. Ordinary formula and cask releases must age for 7 complete days between primary-source publication and adoption.
-
-The owner-controlled **uninstall** formula and **espresso**, **oneshot**, and **shit** casks may be adopted immediately. The executable policy binds each exemption to an explicit formula or cask token, the **personal-release** source type, and its exact **GrantBirki/<repository>** pair. Other personal releases are not automatically exempt and require an explicit policy, code, test, and documentation change.
-
-Owner-controlled releases still require exact tags and commits, primary-source release evidence, publication and adoption timestamps, independent artifact checksums, whole-file hashes, and installation review. Casks additionally require signing review and preserved quarantine. Their normal updates keep **cooldown_exception** empty because this is a standing ownership policy, not an incident exception.
-
-Permitted exceptions are narrow:
-
-- A verified vulnerability fix
-- A compromised release response
-- A signing-certificate revocation
-- An invalid attestation
-- A malicious-version withdrawal
-
-An exception must contain:
-
-- A concrete reason
-- An HTTPS primary-source advisory, revocation, or incident reference
-
-“Latest version available,” “Dependabot opened a PR,” or “livecheck found it”
-is not a valid exception.
-
-The owner explicitly approved a one-time override for Secretive 4.0.0 on
-September 30, 2026. The exact release commit and artifact digest are bound in
-**SECURITY.md**, under "One-time Secretive 4.0.0 override". Its provenance
-exception references that decision, not a security advisory. This approval
-does not extend to another release or artifact, and all other review
-requirements still apply.
-
-Existing pre-policy versions are recorded as legacy baselines. Once any
-version or direct digest changes, the legacy exemption is no longer valid.
+Apply the [release cooldown and exception policy](SECURITY.md#update-policy) before adopting a version or changing a direct digest. Check the exact token, source type, and upstream repository for an owner-controlled exemption. Each one-time override applies only to its recorded release and artifacts. A pre-policy legacy baseline expires when the version or any direct digest changes.
 
 Prefer one formula or cask adoption per pull request unless releases are
 inseparably coupled.
@@ -339,9 +172,7 @@ For a core-derived vendored formula:
 
 12. Run the relevant repository checks without installing the formula.
 
-For gh, vector, uninstall, and rust-template, use the exact upstream
-release/tag commit and direct release-asset SHA-256 values rather than
-inventing a Homebrew core recipe relationship.
+For formulae sourced directly from an upstream release, record the exact upstream tag, its commit, and the SHA-256 of each release asset.
 
 Vector is intentionally restricted to ARM macOS. Preserve that platform
 boundary unless upstream artifacts and an explicit owner decision support
@@ -403,24 +234,7 @@ Do not silently fall back to checksum-only trust.
 
 ### Current libyaml Exception
 
-Ten historical libyaml bottles were removed because their available
-attestations were third-party backfills rather than attestations issued by
-Homebrew/homebrew-core:
-
-- arm64_sonoma
-- arm64_ventura
-- arm64_monterey
-- arm64_big_sur
-- sonoma
-- ventura
-- monterey
-- big_sur
-- catalina
-- x86_64_linux
-
-The retained libyaml bottles are arm64_tahoe, arm64_sequoia, and arm64_linux.
-Do not reintroduce a removed tag without a valid strict core attestation and a
-reviewed provenance update.
+The libyaml entry in [provenance.yml](provenance.yml) lists the bottles removed because only third-party backfill attestations were available. Restore a removed tag only after verifying a Homebrew/homebrew-core attestation and reviewing the provenance change.
 
 Downloaded bottles, attestation JSON, and cache paths are operator artifacts.
 Never commit them.
