@@ -12,11 +12,11 @@ details, credentials, or private machine information.
 
 The tap controls its direct roots:
 
-- Formulae selected in `Brewfile` are installed from `grantbirki/tap` rather
-  than silently following `homebrew/core`.
-- Casks selected in `Brewfile` are exact versions with SHA-256 checksums.
+- The tap-qualified entries in `Brewfile` select reviewed recipes. Unqualified formulae and casks follow the official taps and have no repository version pin.
 - `provenance.yml` binds each checked-in formula and cask to its reviewed
   upstream recipe or release.
+
+`script/install` checks the local manifest and uses [Homebrew pins](https://docs.brew.sh/Manpage) to prevent ordinary upgrades of tap packages. It checks receipt sources, versions and pin targets, including for optional packages already installed from this tap. It does not grant new trust to optional packages. If installation fails, check the reported error and rerun the dry run to verify pin state. A pin can also prevent installation of software requiring a newer dependency.
 
 Transitive formula dependencies are intentionally outside this boundary. They
 are not vendored, locked, recorded, or drift-checked and may change after a
@@ -131,14 +131,16 @@ Alacritty remains scheduled for Homebrew disablement on September 1, 2026 becaus
 
 Some applications can move independently of their cask pin:
 
-- ImageOptim supports automatic Sparkle updates. Disable automatic updates in
-  the application when this tap's pin must control the running version.
-- Karabiner-Elements checks for updates on startup but does not currently
-  install them silently. Its update check can be disabled in its settings.
-
+- ImageOptim enables automatic checks and allows silent updates if selected. To disable both, quit the app and set the [Sparkle preferences](https://sparkle-project.org/documentation/customization/) below.
+- Karabiner-Elements can [check periodically](https://karabiner-elements.pqrs.org/docs/releasenotes/). Disable automatic checks in its Update settings. Its bundled updater disallows silent updates.
 - The optional Llama menu bar app enables Sentry reporting without an in-app opt-out, checks for Sparkle updates by default, and can independently download an engine. It stays outside the default Brewfile; see [the release and control review](docs/llama-app.md) before first launch. Pinning this cask does not make its runtime or network behavior fully pinned.
 
-The installer does not modify application preferences.
+```bash
+defaults write net.pornel.ImageOptim SUEnableAutomaticChecks -bool false
+defaults write net.pornel.ImageOptim SUAutomaticallyUpdate -bool false
+```
+
+The installer leaves application preferences alone. For casks with a linked app in the Caskroom, it also compares the app's reported version with the pin. A mismatch triggers a reinstall, including a possible downgrade. Package installers may have no linked app, and a matching version cannot prove the installed files are unchanged.
 
 ## Homebrew 6 item trust
 

@@ -298,17 +298,14 @@ repository-specific bump bot is intentionally added later, configure that
 automation itself to create proposal-only changes and require the provenance,
 cooldown, and review gates. Keep active livecheck discovery.
 
-Homebrew pinning is a separate, operator-local choice. This repository does
-not run Homebrew pin commands. Use a local pin only when the operator wants to
-block an installed package from moving even after a future reviewed tap update.
+`script/install` manages Homebrew pins for tap-qualified Brewfile entries and optional packages already installed from this tap. Keep matching pins in place. Temporarily unpin only a package that needs a version change and restore the pin even if reinstallation fails. Never take over a pin from another tap or pin transitive dependencies.
 
 In-application updaters are separate from Homebrew livecheck and upgrade
 behavior. The installer must not change application preferences:
 
 - ImageOptim can update itself; disable its updater manually when the tap pin
   must control the running version.
-- Karabiner-Elements can check for updates on startup; manage that preference
-  in the application.
+- Karabiner-Elements can check for updates periodically. Manage that preference in the application.
 
 ## Gatekeeper and Quarantine
 
@@ -376,7 +373,7 @@ not widen that environment setting without a demonstrated need.
 The Ruby installer:
 
 1. Parses arguments and validates Homebrew/Brewfile availability.
-2. Inspects all tap-qualified receipts before mutation.
+2. Validates the local manifest and inspects receipts and pins for the selected packages before mutation.
 3. Refuses to continue if an existing receipt is malformed or lacks source
    provenance.
 4. Runs a stable-tag Homebrew update unless no-update was selected.
@@ -386,12 +383,9 @@ The Ruby installer:
    temporarily checks out this repository's **committed HEAD** in the installed
    tap checkout and restores the previous tap state afterward. Uncommitted
    formula/cask changes are not transferred to a separate tap checkout.
-7. Runs the Brewfile bundle install before repointing so item trust is
-   established.
-8. Reinstalls wrong-tap entries toward grantbirki/tap unless no-repoint was
-   selected.
-9. Rescans receipts and fails if a tap-qualified entry still resolves to
-   another tap.
+7. Runs Bundle with `--no-upgrade` to install missing entries and establish item trust.
+8. Reinstalls changed tap versions and repoints unpinned wrong-tap entries unless `--no-repoint` was selected. Keep absent optional packages out of the install.
+9. Checks the source, installed version and local pin of every managed entry. Skip wrong-tap entries when `--no-repoint` was selected.
 
 Supported operator flags are:
 
@@ -403,6 +397,7 @@ Supported operator flags are:
 Receipt reporting includes:
 
 - Installed version
+- Homebrew pin status
 - Current source tap
 - Target version
 - Target tap
@@ -417,6 +412,7 @@ The dry run must not execute:
 - A Homebrew update
 - A tap mutation
 - A Brewfile bundle install
+- A pin or unpin
 - A reinstall
 - Cask hooks or privileged operations
 

@@ -8,8 +8,8 @@ module HomebrewTap
     USAGE = <<~USAGE
       Usage: script/install [options]
 
-      Installs packages from Brewfile and repoints already-installed tap-qualified
-      formulae/casks to grantbirki/tap by default.
+      Installs missing Brewfile packages and pins reviewed versions from grantbirki/tap.
+      Also maintains optional recipes already installed from this tap.
 
       Options:
         --dry-run      Print planned actions without changing Homebrew state
@@ -17,7 +17,7 @@ module HomebrewTap
         --no-update    Skip brew update
         --help         Show this help
 
-      Note: cask repointing uses brew reinstall and may trigger uninstall/install
+      Note: changing cask versions or taps uses brew reinstall and may trigger
       hooks, sudo prompts, or application restarts.
     USAGE
 
@@ -56,28 +56,27 @@ module HomebrewTap
 
       validate!
       ui.step("Using Brewfile: #{brewfile_path}")
-      entries = Brewfile.new(path: brewfile_path).tap_entries
-      @target_versions = entries.filter_map do |entry|
-        version = target_version(entry)
-        [entry.full_name, version] if version
-      end.to_h
-      entries.select! { |entry| @target_versions.key?(entry.full_name) }
+      @scanner = ReceiptScanner.new(prefix: runner.capture("brew", "--prefix").strip, runner: runner)
+      entries = managed_entries
       statuses = inspect_entries(entries)
       ensure_known_receipts!(statuses)
+      if @repoint && (conflict = statuses.find { |status| status.wrong_tap? && status.pinned })
+        raise Error, "#{entry_label(conflict.entry)} is pinned to another tap. Unpin it before repointing or use --no-repoint."
+      end
 
       update!
       validate_homebrew_version!
       tap!
       TapCheckout.new(runner: runner, repo_root: repo_root, ui: ui).with_current_checkout(dry_run: dry_run?) do
-        bundle_install!
+        bundle_install!(statuses)
         statuses = scan(entries) unless dry_run?
         ensure_known_receipts!(statuses)
-        repoint!(entries, statuses)
+        reconcile!(statuses)
         statuses = scan(entries) unless dry_run?
         verify_final_receipts!(statuses)
         update_status_counts(statuses)
       end
-      ui.success("Install complete")
+      ui.success(dry_run? ? "Dry run complete" : "Install complete")
       ui.info("Repoint summary: #{summary}") unless @status_counts.empty?
       0
     rescue Error => e
@@ -160,16 +159,50 @@ module HomebrewTap
         return []
       end
 
-      ui.step("Inspecting #{entries.length} tap-qualified Brewfile entries")
+      ui.step("Inspecting #{entries.length} tap packages")
       scan(entries).each { |status| report_status(status) }
     end
 
-    def scan(entries)
-      return [] if entries.empty?
+    def managed_entries
+      manifest = ProvenanceManifest.new(root: repo_root)
+      manifest.validate
+      entries = Brewfile.new(path: brewfile_path).tap_entries
+      { brew: "formulae", cask: "casks" }.each do |type, section|
+        manifest.data.fetch(section).each do |token, record|
+          entry = BrewfileEntry.new(type: type, token: token, full_name: "#{TAP_NAME}/#{token}")
+          unless entries.include?(entry)
+            status = @scanner.classify(entry)
+            ensure_known_receipts!([status])
+            next unless status.state == :tap_managed
 
-      prefix = runner.capture("brew", "--prefix").strip
-      scanner = ReceiptScanner.new(prefix: prefix)
-      entries.map { |entry| scanner.classify(entry) }
+            entries << entry
+          end
+
+          @target_versions[entry] = target_version(record)
+        end
+      end
+      entries.reject do |entry|
+        raise Error, "Missing provenance for #{entry.full_name}." unless @target_versions.key?(entry)
+
+        RbConfig::CONFIG["host_cpu"] != "arm64" && File.read(package_path(entry)).include?("depends_on arch: :arm64")
+      end
+    end
+
+    def target_version(record)
+      return record.fetch("version") unless record.key?("platform_versions")
+
+      platform = case MacOS.version.to_i
+                 when ..10 then "catalina_or_older"
+                 when 11 then "big_sur"
+                 when 12, 13 then "monterey_ventura"
+                 when 14 then "sonoma"
+                 else "sequoia_or_newer"
+                 end
+      record.fetch("platform_versions").fetch(platform) { raise Error, "Missing version for #{platform}" }
+    end
+
+    def scan(entries)
+      entries.map { |entry| @scanner.classify(entry) }
     end
 
     def ensure_known_receipts!(statuses)
@@ -182,21 +215,35 @@ module HomebrewTap
       raise Error, "Refusing to change Homebrew state because receipt provenance is unknown:\n#{details.join("\n")}"
     end
 
-    def repoint!(entries, statuses)
-      if entries.empty?
+    def reconcile!(statuses)
+      if statuses.empty?
         ui.skip("No #{TAP_NAME} Brewfile entries to repoint")
         return
       end
 
       statuses.each do |status|
-        next unless status.wrong_tap?
-
-        if @repoint
-          reinstall(status.entry)
-        else
-          ui.skip("Skipping repoint for #{status.entry.full_name}")
+        entry = status.entry
+        if status.wrong_tap? && !@repoint
+          ui.skip("Skipping repoint for #{entry.full_name}")
+          next
         end
+
+        next if status.state == :missing && !dry_run?
+
+        if status.wrong_tap? || (status.state == :tap_managed && !status.matches_version?(target_version_for(entry)))
+          reinstall(status)
+        end
+        next if status.pinned
+
+        package_command("pin", entry) if dry_run? || @scanner.classify(entry).state == :tap_managed
       end
+    end
+
+    def reinstall(status)
+      package_command("unpin", status.entry) if status.pinned
+      package_command("reinstall", status.entry)
+    ensure
+      package_command("pin", status.entry) if status.pinned
     end
 
     def report_status(status)
@@ -206,7 +253,12 @@ module HomebrewTap
       when :missing
         ui.warning("#{entry_label(status.entry)}: not installed -> #{target}#{markers}")
       when :tap_managed
-        ui.success("#{entry_label(status.entry)}: #{status.tap} #{status.installed_version} -> #{target}#{markers}")
+        message = "#{entry_label(status.entry)}: #{status.tap} #{status.installed_version} -> #{target}#{markers}"
+        if status.pinned && status.matches_version?(target_version_for(status.entry))
+          ui.success(message)
+        else
+          ui.warning(message)
+        end
       when :wrong_tap
         ui.warning("#{entry_label(status.entry)}: #{status.tap} #{status.installed_version} -> #{target}#{markers}")
       when :unknown_receipt
@@ -216,8 +268,12 @@ module HomebrewTap
 
     def status_markers(status)
       markers = []
+      markers << "PINNED" if status.pinned
       markers << "PRIVILEGED" if privileged_cask?(status.entry)
-      markers << "DOWNGRADE" if downgrade?(status.installed_version, target_version_for(status.entry))
+      if status.app_version && status.app_version != status.installed_version
+        markers << "APP #{status.app_version}"
+      end
+      markers << "DOWNGRADE" if downgrade?(status.app_version || status.installed_version, target_version_for(status.entry))
       markers.empty? ? "" : " #{markers.map { |marker| "[#{marker}]" }.join(" ")}"
     end
 
@@ -237,37 +293,47 @@ module HomebrewTap
       version.to_s.tr("_", ".")
     end
 
-    def reinstall(entry)
+    def package_command(action, entry)
       flag = entry.type == :brew ? "--formula" : "--cask"
       if dry_run?
-        ui.dry_run("brew reinstall #{flag} #{entry.full_name}")
+        ui.dry_run("brew #{action} #{flag} #{entry.full_name}")
       else
-        ui.step("Repointing #{entry_label(entry)}")
-        runner.run!(HOMEBREW_ENV, "brew", "reinstall", flag, entry.full_name)
+        runner.run!(HOMEBREW_ENV, "brew", action, flag, entry.full_name)
       end
     end
 
-    def bundle_install!
+    def bundle_install!(statuses)
+      env = HOMEBREW_ENV.dup
+      unless @repoint
+        statuses.select(&:wrong_tap?).group_by { |status| status.entry.type }.each do |type, skipped|
+          key = "HOMEBREW_BUNDLE_#{type.to_s.upcase}_SKIP"
+          env[key] = (ENV[key].to_s.split + skipped.flat_map { |s| [s.entry.token, s.entry.full_name] }).join(" ")
+        end
+      end
+
       if dry_run?
-        ui.dry_run("brew bundle install --file=#{brewfile_path}")
+        ui.dry_run("brew bundle install --file=#{brewfile_path} --no-upgrade")
       else
-        ui.step("Installing Brewfile packages and establishing item trust")
-        runner.run!(HOMEBREW_ENV, "brew", "bundle", "install", "--file=#{brewfile_path}")
+        ui.step("Installing missing Brewfile packages and establishing item trust")
+        runner.run!(env, "brew", "bundle", "install", "--file=#{brewfile_path}", "--no-upgrade")
       end
     end
 
     def verify_final_receipts!(statuses)
       ensure_known_receipts!(statuses)
       return if dry_run?
-      return unless @repoint
 
-      wrong = statuses.select(&:wrong_tap?)
-      return if wrong.empty?
+      failures = statuses.filter_map do |status|
+        entry = status.entry
+        next if status.wrong_tap? && !@repoint
 
-      details = wrong.map do |status|
-        "#{entry_label(status.entry)} is still sourced from #{status.tap} #{status.installed_version}"
+        if status.wrong_tap?
+          "#{entry_label(entry)} is still sourced from #{status.tap} #{status.installed_version}"
+        elsif !status.matches_version?(target_version_for(entry)) || !status.pinned
+          "#{entry_label(entry)} must be installed and pinned at #{target_version_for(entry)} (found #{status.installed_version || "missing"})#{status_markers(status)}"
+        end
       end
-      raise Error, "Repoint validation failed:\n#{details.join("\n")}"
+      raise Error, "Repoint validation failed:\n#{failures.join("\n")}" unless failures.empty?
     end
 
     def update_status_counts(statuses)
@@ -275,45 +341,13 @@ module HomebrewTap
       statuses.each { |status| @status_counts[status.state] += 1 }
     end
 
-    def target_version(entry)
-      source = File.read(package_path(entry))
-      return if entry.type == :cask && RbConfig::CONFIG["host_cpu"] != "arm64" && source.match?(/^  depends_on arch: :arm64$/)
-
-      version = entry.type == :cask ? cask_version(source) : formula_version(source)
-      return version if version
-
-      raise Error, "Could not determine the target version for #{entry.full_name}."
-    rescue Errno::ENOENT
-      raise Error, "Package definition not found for #{entry.full_name}."
-    end
-
     def package_path(entry)
       directory = entry.type == :brew ? "Formula" : "Casks"
       File.join(repo_root, directory, "#{entry.token}.rb")
     end
 
-    def cask_version(source)
-      source.scan(/^\s+version\s+["']([^"']+)["']/).flatten.last
-    end
-
-    def formula_version(source)
-      version = source[/^\s+version\s+["']([^"']+)["']/, 1]
-      version ||= source[/^\s+tag:\s+["']([^"']+)["']/, 1]
-      version ||= version_from_formula_url(source)
-      revision = source[/^  revision\s+(\d+)/, 1]
-      revision && revision != "0" ? "#{version}_#{revision}" : version
-    end
-
-    def version_from_formula_url(source)
-      url = source[/^  url\s+["']([^"']+)["']/, 1]
-      return unless url
-
-      filename = url.split("?").first.split("/").last
-      filename.scan(/\d+(?:\.\d+)+(?:-\d+)?/).last
-    end
-
     def target_version_for(entry)
-      @target_versions.fetch(entry.full_name)
+      @target_versions.fetch(entry)
     end
 
     def entry_label(entry)

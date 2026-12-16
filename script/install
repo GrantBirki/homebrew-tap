@@ -21,6 +21,7 @@ ENV["PATH"] = "#{File.dirname(brew_bin)}:#{ENV.fetch("PATH")}"
   homebrew_tap/brewfile
   homebrew_tap/ui
   homebrew_tap/runner
+  homebrew_tap/provenance
   homebrew_tap/receipts
   homebrew_tap/tap_checkout
   homebrew_tap/installer
