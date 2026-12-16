@@ -7,6 +7,27 @@ RSpec.describe HomebrewTap::ReceiptScanner do
     HomebrewTap::BrewfileEntry.new(type: type, token: token, full_name: "grantbirki/tap/#{token}")
   end
 
+  it "checks the active keg and refuses ambiguous, missing or mismatched pins" do
+    scanner = described_class.new(prefix: @root)
+    package = entry(:brew, "example")
+    %w[9.0 10.0].each do |version|
+      receipt(@root, :brew, "example", version: version, body: { "source" => { "tap" => "grantbirki/tap" } })
+    end
+    expect { scanner.classify(package) }.to raise_error(HomebrewTap::Error, /Ambiguous/)
+
+    FileUtils.mkdir_p(File.join(@root, "opt"))
+    opt = File.join(@root, "opt/example")
+    File.symlink("../Cellar/example/10.0", opt)
+    expect(scanner.classify(package).installed_version).to eq("10.0")
+    FileUtils.mkdir_p(File.join(@root, "var/homebrew/pinned"))
+    File.symlink("../../../Cellar/example/9.0", File.join(@root, "var/homebrew/pinned/example"))
+    expect(scanner.classify(package).error).to include("pin does not match")
+
+    File.unlink(opt)
+    File.symlink("../Cellar/example/11.0", opt)
+    expect { scanner.classify(package) }.to raise_error(HomebrewTap::Error, /No active receipt/)
+  end
+
   it "classifies missing, tap-managed, wrong-tap, and unknown receipts" do
     prefix = File.join(@root, "brew")
     receipt(
@@ -82,6 +103,7 @@ RSpec.describe HomebrewTap::ReceiptScanner do
     receipt(prefix, :brew, "source", body: { "source" => "homebrew/core" })
     receipt(prefix, :cask, "tap", body: { "source" => {} })
     receipt(prefix, :cask, "version", body: { "source" => { "tap" => "homebrew/cask" } })
+    receipt(prefix, :cask, "bad", body: { "source" => { "tap" => "grantbirki/tap", "version" => "../other" } })
 
     scanner = described_class.new(prefix: prefix)
 
@@ -89,5 +111,6 @@ RSpec.describe HomebrewTap::ReceiptScanner do
     expect(scanner.classify(entry(:brew, "source")).error).to eq("receipt source is not an object")
     expect(scanner.classify(entry(:cask, "tap")).error).to eq("receipt source.tap is missing")
     expect(scanner.classify(entry(:cask, "version")).error).to eq("receipt source version is missing")
+    expect(scanner.classify(entry(:cask, "bad")).error).to eq("invalid receipt version")
   end
 end

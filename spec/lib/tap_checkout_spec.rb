@@ -3,6 +3,23 @@
 require "spec_helper"
 
 RSpec.describe HomebrewTap::TapCheckout do
+  def package_status(path)
+    ["git", "-C", path, "status", "--porcelain", "--", "Brewfile", "Formula", "Casks", "Patches", "provenance.yml"]
+  end
+
+  it "refuses to install through a separate checkout with uncommitted recipes" do
+    runner = FakeRunner.new(captures: {
+                              ["brew", "--repo", "grantbirki/tap"] => "tap",
+                              package_status(@root) => "",
+                              package_status("tap") => " M Formula/example.rb"
+                            })
+
+    expect do
+      described_class.new(runner: runner, repo_root: @root).with_current_checkout(dry_run: false) { raise "unexpected" }
+    end.to raise_error(HomebrewTap::Error, /Uncommitted package changes/)
+    expect(runner.commands).to be_empty
+  end
+
   it "only reports in dry-run mode" do
     out = StringIO.new
     yielded = false
@@ -28,6 +45,8 @@ RSpec.describe HomebrewTap::TapCheckout do
     runner = FakeRunner.new(
       captures: {
         ["brew", "--repo", "grantbirki/tap"] => tap_path,
+        package_status(@root) => "",
+        package_status(tap_path) => "",
         ["git", "-C", @root, "rev-parse", "HEAD"] => "abc\n",
         ["git", "-C", tap_path, "rev-parse", "HEAD"] => "abc\n"
       }
@@ -43,6 +62,8 @@ RSpec.describe HomebrewTap::TapCheckout do
     runner = FakeRunner.new(
       captures: {
         ["brew", "--repo", "grantbirki/tap"] => tap_path,
+        package_status(@root) => "",
+        package_status(tap_path) => "",
         ["git", "-C", @root, "rev-parse", "HEAD"] => "new\n",
         ["git", "-C", tap_path, "rev-parse", "HEAD"] => "old\n",
         ["git", "-C", tap_path, "symbolic-ref", "--quiet", "--short", "HEAD"] => "main\n"
@@ -65,6 +86,8 @@ RSpec.describe HomebrewTap::TapCheckout do
     runner = FakeRunner.new(
       captures: {
         ["brew", "--repo", "grantbirki/tap"] => tap_path,
+        package_status(@root) => "",
+        package_status(tap_path) => "",
         ["git", "-C", @root, "rev-parse", "HEAD"] => "new\n",
         ["git", "-C", tap_path, "rev-parse", "HEAD"] => "old\n",
         ["git", "-C", tap_path, "symbolic-ref", "--quiet", "--short", "HEAD"] => ""

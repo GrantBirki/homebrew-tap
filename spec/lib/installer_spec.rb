@@ -3,40 +3,27 @@
 require "spec_helper"
 
 RSpec.describe HomebrewTap::Installer do
-  def write_formula(token, version, revision: nil)
-    revision_line = "  revision #{revision}\n" if revision
-    write("Formula/#{token}.rb", <<~RUBY)
-      class #{token.capitalize} < Formula
-        version "#{version}"
-      #{revision_line}end
-    RUBY
+  before do
+    @packages = { "formulae" => {}, "casks" => {} }
+    manifest = instance_double(HomebrewTap::ProvenanceManifest, validate: true, data: @packages)
+    allow(HomebrewTap::ProvenanceManifest).to receive(:new).with(root: @root).and_return(manifest)
   end
 
-  def write_url_formula(token, version, revision: nil, extension: "tar.gz")
-    revision_line = "  revision #{revision}\n" if revision
-    write("Formula/#{token}.rb", <<~RUBY)
-      class #{token.capitalize} < Formula
-        url "https://example.com/#{token}-#{version}.#{extension}"
-      #{revision_line}end
-    RUBY
-  end
-
-  def write_tag_formula(token, version)
-    write("Formula/#{token}.rb", <<~RUBY)
-      class #{token.capitalize} < Formula
-        url "https://example.com/#{token}.git",
-            tag: "#{version}",
-            revision: "#{"a" * 40}"
-      end
-    RUBY
+  def write_formula(token, version)
+    @packages["formulae"][token] = { "version" => version }
+    write("Formula/#{token}.rb", %(  version "#{version}"\n))
   end
 
   def write_cask(token, version)
-    write("Casks/#{token}.rb", <<~RUBY)
-      cask "#{token}" do
-        version "#{version}"
-      end
-    RUBY
+    @packages["casks"][token] = { "version" => version }
+    write("Casks/#{token}.rb", %(  version "#{version}"\n))
+  end
+
+  def pin(prefix, type, token, version)
+    target = File.join(prefix, type == :brew ? "Cellar" : "Caskroom", token, version)
+    directory = File.join(prefix, "var/homebrew", type == :brew ? "pinned" : "pinned_casks")
+    FileUtils.mkdir_p([directory, target])
+    File.symlink(target, File.join(directory, token))
   end
 
   def brewfile
@@ -47,7 +34,7 @@ RSpec.describe HomebrewTap::Installer do
       cask "grantbirki/tap/alacritty"
       cask "grantbirki/tap/santa"
     BREWFILE
-    write_url_formula("bash", "5.3.9")
+    write_formula("bash", "5.3.9")
     write_formula("missing", "1.0.0")
     write_cask("alacritty", "0.17.0")
     write_cask("santa", "2026.4")
@@ -62,7 +49,7 @@ RSpec.describe HomebrewTap::Installer do
   end
 
   def runner(prefix:, extra_captures: {}, failures: [], available: true, brew_version: "Homebrew 6.0.0")
-    FakeRunner.new(
+    fake = FakeRunner.new(
       captures: {
         ["brew", "--prefix"] => prefix,
         ["brew", "--version"] => brew_version,
@@ -71,6 +58,24 @@ RSpec.describe HomebrewTap::Installer do
       failures: failures,
       available: available
     )
+    create_pin = method(:pin)
+    original_run = fake.method(:run)
+    fake.define_singleton_method(:run) do |*cmd|
+      result = original_run.call(*cmd)
+      if result.success? && %w[pin unpin].include?(cmd[2])
+        type = cmd[3] == "--formula" ? :brew : :cask
+        token = cmd.last.split("/").last
+        if cmd[2] == "pin"
+          entry = HomebrewTap::BrewfileEntry.new(type: type, token: token, full_name: cmd.last)
+          installed = HomebrewTap::ReceiptScanner.new(prefix: prefix).classify(entry)
+          create_pin.call(prefix, type, token, installed.installed_version)
+        else
+          File.unlink(File.join(prefix, "var/homebrew", type == :brew ? "pinned" : "pinned_casks", token))
+        end
+      end
+      result
+    end
+    fake
   end
 
   it "prints help" do
@@ -80,6 +85,106 @@ RSpec.describe HomebrewTap::Installer do
 
     expect(status).to eq(0)
     expect(stdout.string).to include("Usage: script/install", "--no-repoint")
+  end
+
+  it "only changes a pinned optional package already installed from this tap, once" do
+    write("Brewfile", %(brew "grantbirki/tap/bash"\n))
+    write_formula("bash", "5.0")
+    write_cask("editor", "2.0")
+    write_cask("absent", "1.0")
+    write_formula("other", "1.0")
+    receipt(@root, :brew, "other", body: formula_receipt("homebrew/core", "1.0"))
+    receipt(@root, :brew, "bash", version: "5.0", body: formula_receipt("grantbirki/tap", "5.0"))
+    receipt(@root, :cask, "editor", body: cask_receipt("grantbirki/tap", "1.0"))
+    pin(@root, :brew, "bash", "5.0")
+    pin(@root, :cask, "editor", "1.0")
+    fake = runner(prefix: @root)
+    out = StringIO.new
+    allow(fake).to receive(:run).and_wrap_original do |original, *cmd|
+      result = original.call(*cmd)
+      receipt(@root, :cask, "editor", body: cask_receipt("grantbirki/tap", "2.0")) if cmd[2] == "reinstall"
+      result
+    end
+
+    install = proc { |args| described_class.new(argv: args, runner: fake, out: out, repo_root: @root).run }
+    expect(install.call(["--dry-run"])).to eq(0)
+    expect(out.string).to include("brew unpin --cask grantbirki/tap/editor", "brew pin --cask grantbirki/tap/editor")
+    expect(out.string).not_to include("other", "absent")
+    expect(fake.commands).to be_empty
+
+    2.times { expect(install.call(["--no-update"])).to eq(0) }
+    expect(fake.commands.map { |cmd| cmd[2] }).to eq(%w[bundle unpin reinstall pin bundle])
+    expect(File.readlink(File.join(@root, "var/homebrew/pinned_casks/editor"))).to end_with("/editor/2.0")
+  end
+
+  it "plans a downgrade when a linked app updated outside its pinned receipt" do
+    write("Brewfile", %(cask "grantbirki/tap/editor"\n))
+    write_cask("editor", "1.0")
+    receipt(@root, :cask, "editor", body: cask_receipt("grantbirki/tap", "1.0"))
+    pin(@root, :cask, "editor", "1.0")
+    app = File.join(@root, "Caskroom/editor/1.0/Editor.app")
+    File.symlink(File.join(@root, "Editor.app"), app)
+    read_version = ["/usr/bin/plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", File.join(app, "Contents/Info.plist")]
+    fake = runner(prefix: @root, extra_captures: { read_version => "2.0\n" })
+    out = StringIO.new
+
+    expect(described_class.new(argv: ["--dry-run"], runner: fake, out: out, repo_root: @root).run).to eq(0)
+    expect(out.string).to include("[APP 2.0] [DOWNGRADE]", "brew reinstall --cask grantbirki/tap/editor")
+    expect(fake.commands).to be_empty
+  end
+
+  it "restores the pin if a reinstall fails and detects a successful command that left the old version" do
+    write("Brewfile", %(brew "grantbirki/tap/bash"\n))
+    write_formula("bash", "5.1")
+    receipt(@root, :brew, "bash", version: "5.0", body: formula_receipt("grantbirki/tap", "5.0"))
+    pin(@root, :brew, "bash", "5.0")
+    reinstall = [described_class::HOMEBREW_ENV, "brew", "reinstall", "--formula", "grantbirki/tap/bash"]
+    [[reinstall], []].each do |failures|
+      fake = runner(prefix: @root, failures: failures)
+      err = StringIO.new
+      status = described_class.new(argv: ["--no-update"], runner: fake, out: StringIO.new, err: err, repo_root: @root).run
+      expect(status).to eq(1)
+      expect(err.string).to include(failures.empty? ? "pinned at 5.1" : "command failed")
+      expect(fake.commands.map { |cmd| cmd[2] }).to eq(%w[bundle unpin reinstall pin])
+      expect(File.readlink(File.join(@root, "var/homebrew/pinned/bash"))).to end_with("/bash/5.0")
+    end
+  end
+
+  it "stops before unpinning another tap's package and honors --no-repoint during Bundle" do
+    write("Brewfile", %(cask "grantbirki/tap/editor"\n))
+    write_cask("editor", "2.0")
+    receipt(@root, :cask, "editor", body: cask_receipt("homebrew/cask", "1.0"))
+    pin(@root, :cask, "editor", "1.0")
+    fake = runner(prefix: @root)
+    err = StringIO.new
+    expect(described_class.new(argv: [], runner: fake, out: StringIO.new, err: err, repo_root: @root).run).to eq(1)
+    expect(err.string).to include("pinned to another tap")
+    expect(fake.commands).to be_empty
+    expect(described_class.new(argv: %w[--no-update --no-repoint], runner: fake, out: StringIO.new, repo_root: @root).run).to eq(0)
+    expect(fake.commands.fetch(0).first.fetch("HOMEBREW_BUNDLE_CASK_SKIP").split).to include("editor")
+    expect(fake.commands.map { |cmd| cmd[2] }).to eq(["bundle"])
+  end
+
+  it "fails if Bundle silently skips a required package" do
+    write("Brewfile", %(brew "grantbirki/tap/example"\n))
+    write_formula("example", "1.0")
+    err = StringIO.new
+    fake = runner(prefix: @root)
+    expect(described_class.new(argv: [], runner: fake, out: StringIO.new, err: err, repo_root: @root).run).to eq(1)
+    expect(err.string).to include("found missing")
+  end
+
+  it "uses the platform pin for conditional casks" do
+    write("Brewfile", %(cask "grantbirki/tap/example"\n))
+    write_cask("example", "5.0")
+    platforms = %w[catalina_or_older big_sur monterey_ventura sonoma sequoia_or_newer]
+    @packages["casks"]["example"]["platform_versions"] = platforms.zip(%w[1.0 2.0 3.0 4.0 5.0]).to_h
+    [10, 11, 13, 14, 15].each.with_index(1) do |version, number|
+      stub_const("MacOS", Struct.new(:version).new(version))
+      out = StringIO.new
+      expect(described_class.new(argv: ["--dry-run"], runner: runner(prefix: @root), out: out, repo_root: @root).run).to eq(0)
+      expect(out.string).to include("not installed -> grantbirki/tap #{number}.0")
+    end
   end
 
   it "rejects unknown options and missing prerequisites" do
@@ -158,6 +263,7 @@ RSpec.describe HomebrewTap::Installer do
 
   it "skips receipt inspection and repointing for Apple Silicon-only casks on Intel" do
     write("Brewfile", %(cask "grantbirki/tap/blender", trusted: true\n))
+    write_cask("blender", "5.3.0")
     write("Casks/blender.rb", <<~RUBY)
       cask "blender" do
         version "5.3.0"
@@ -204,6 +310,7 @@ RSpec.describe HomebrewTap::Installer do
   it "bundles before repointing wrong-tap formulae and casks and validates final receipts" do
     brewfile
     prefix = File.join(@root, "prefix")
+    receipt(prefix, :brew, "missing", body: formula_receipt("grantbirki/tap", "1.0.0"))
     bash_receipt = receipt(
       prefix,
       :brew,
@@ -240,7 +347,7 @@ RSpec.describe HomebrewTap::Installer do
     expect(status).to eq(0)
     bundle = [
       HomebrewTap::Installer::HOMEBREW_ENV,
-      "brew", "bundle", "install", "--file=#{File.join(@root, "Brewfile")}"
+      "brew", "bundle", "install", "--file=#{File.join(@root, "Brewfile")}", "--no-upgrade"
     ]
     formula_reinstall = [
       HomebrewTap::Installer::HOMEBREW_ENV,
@@ -253,7 +360,7 @@ RSpec.describe HomebrewTap::Installer do
     update = [HomebrewTap::Installer::UPDATE_ENV, "brew", "update"]
     expect(fake.commands).to include(update, bundle, formula_reinstall, cask_reinstall)
     expect(fake.commands.index(bundle)).to be < fake.commands.index(formula_reinstall)
-    expect(stdout.string).to include("Repoint summary: 3 tap-managed, 1 missing")
+    expect(stdout.string).to include("Repoint summary: 4 tap-managed")
   end
 
   it "fails final validation when reinstall does not change the receipt source" do
@@ -276,19 +383,19 @@ RSpec.describe HomebrewTap::Installer do
       brew "grantbirki/tap/bash"
       brew "grantbirki/tap/vector"
     BREWFILE
-    write_url_formula("bash", "5.3.9")
-    write_tag_formula("vector", "0.56.0")
+    write_formula("bash", "5.3.9")
+    write_formula("vector", "0.56.0")
     prefix = File.join(@root, "prefix")
-    receipt(prefix, :brew, "bash", body: formula_receipt("grantbirki/tap", "5.3.9"))
+    receipt(prefix, :brew, "bash", version: "5.3.9", body: formula_receipt("grantbirki/tap", "5.3.9"))
     stdout = StringIO.new
     fake = runner(prefix: prefix)
     bundle_command = [
       HomebrewTap::Installer::HOMEBREW_ENV,
-      "brew", "bundle", "install", "--file=#{File.join(@root, "Brewfile")}"
+      "brew", "bundle", "install", "--file=#{File.join(@root, "Brewfile")}", "--no-upgrade"
     ]
     original_run = fake.method(:run)
     install_vector = proc do
-      receipt(prefix, :brew, "vector", body: formula_receipt("grantbirki/tap", "0.56.0"))
+      receipt(prefix, :brew, "vector", version: "0.56.0", body: formula_receipt("grantbirki/tap", "0.56.0"))
     end
 
     fake.define_singleton_method(:run) do |*cmd|
@@ -400,24 +507,19 @@ RSpec.describe HomebrewTap::Installer do
     expect(stderr.string).to include("found an unknown version")
   end
 
-  it "fails when a local package definition or target version is missing" do
+  it "rejects Brewfile packages without a provenance record" do
     write("Brewfile", %(brew "grantbirki/tap/missing"\n))
     stderr = StringIO.new
-    fake = runner(prefix: File.join(@root, "prefix"))
+    fake = runner(prefix: @root)
 
-    status = described_class.new(argv: [], runner: fake, out: StringIO.new, err: stderr, repo_root: @root).run
-    expect(status).to eq(1)
-    expect(stderr.string).to include("Package definition not found")
-
-    write("Formula/missing.rb", "class Missing < Formula\nend\n")
-    status = described_class.new(argv: [], runner: fake, out: StringIO.new, err: stderr, repo_root: @root).run
-    expect(status).to eq(1)
-    expect(stderr.string).to include("Could not determine the target version")
+    expect(described_class.new(argv: [], runner: fake, out: StringIO.new, err: stderr, repo_root: @root).run).to eq(1)
+    expect(stderr.string).to include("Missing provenance")
+    expect(fake.commands).to be_empty
   end
 
   it "includes formula revisions in reported target versions" do
     write("Brewfile", %(brew "grantbirki/tap/rustup"\n))
-    write_url_formula("rustup", "1.29.0", revision: 1)
+    write_formula("rustup", "1.29.0_1")
     prefix = File.join(@root, "prefix")
     receipt(prefix, :brew, "rustup", version: "1.29.0_1", body: formula_receipt("grantbirki/tap", "1.29.0_1"))
     stdout = StringIO.new
@@ -434,9 +536,9 @@ RSpec.describe HomebrewTap::Installer do
     expect(stdout.string).to include("grantbirki/tap 1.29.0_1 -> grantbirki/tap 1.29.0_1")
   end
 
-  it "reports numeric dash suffixes before numeric archive extensions" do
+  it "preserves numeric dash suffixes from provenance" do
     write("Brewfile", %(brew "grantbirki/tap/imagemagick"\n))
-    write_url_formula("imagemagick", "7.1.2-29", extension: "7z")
+    write_formula("imagemagick", "7.1.2-29")
     prefix = File.join(@root, "prefix")
     receipt(prefix, :brew, "imagemagick", version: "7.1.2-29", body: formula_receipt("grantbirki/tap", "7.1.2-29"))
     stdout = StringIO.new

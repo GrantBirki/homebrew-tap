@@ -21,6 +21,11 @@ module HomebrewTap
       tap_path = runner.capture("brew", "--repo", tap_name).strip
       return yield if tap_path == repo_root
 
+      [repo_root, tap_path].each do |path|
+        changes = runner.capture("git", "-C", path, "status", "--porcelain", "--", "Brewfile", "Formula", "Casks", "Patches", "provenance.yml")
+        raise Error, "Uncommitted package changes at #{path}. Cannot use a different checkout for installation." unless changes.empty?
+      end
+
       repo_head = runner.capture("git", "-C", repo_root, "rev-parse", "HEAD").strip
       tap_head = runner.capture("git", "-C", tap_path, "rev-parse", "HEAD").strip
       return yield if repo_head == tap_head
