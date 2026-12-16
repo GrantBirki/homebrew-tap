@@ -53,7 +53,7 @@ module HomebrewTap
         state: receipt_state(tap),
         source_tap: tap,
         installed_version: version,
-        app_version: (linked_app_version(target) if entry.type == :cask && tap == TAP_NAME),
+        app_version: (linked_app_version(target, entry.token) if entry.type == :cask && tap == TAP_NAME),
         pinned: File.symlink?(pin),
         path: path
       )
@@ -63,12 +63,21 @@ module HomebrewTap
 
     private
 
-    def linked_app_version(target)
+    def linked_app_version(target, token)
       app = Dir.glob("*.app", base: target).find { |name| File.symlink?(File.join(target, name)) }
       return unless app
 
       plist = File.join(target, app, "Contents/Info.plist")
-      @runner.capture("/usr/bin/plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", plist).strip
+      version = @runner.capture("/usr/bin/plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", plist).strip
+      case token
+      when "docker-desktop"
+        build = @runner.capture("/usr/bin/plutil", "-extract", "CFBundleVersion", "raw", "-o", "-", plist).strip
+        "#{version},#{build}"
+      when "raspberry-pi-imager"
+        version.delete_prefix("v")
+      else
+        version
+      end
     end
 
     def receipt_path(entry)

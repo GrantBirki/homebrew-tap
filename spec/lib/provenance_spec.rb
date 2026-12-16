@@ -558,6 +558,10 @@ RSpec.describe HomebrewTap::ProvenanceVerifier do
     ]
   end
 
+  def local_fetch_command(recipe, sha:, version: "1.0.0")
+    [*core_fetch_command(recipe, sha: sha, version: version), "local", File.join(@root, "Formula/foo.rb")]
+  end
+
   def bottle_cache_path(tag)
     name = tag == "arm64_tahoe" ? "foo.bottle.tar.gz" : "foo.#{tag}.bottle.tar.gz"
     File.join(@root, "cache", name)
@@ -693,6 +697,11 @@ RSpec.describe HomebrewTap::ProvenanceVerifier do
 
   it "verifies local patches at the recorded recipe commit before bottle work" do
     manifest, sha, recipe, info, patch_api, payload = setup_local_patch_manifest
+    local_path = "Patches/foo/build.patch"
+    upstream_path = "Patches/shared/build.diff"
+    stub_const("HomebrewTap::ProvenanceVerifier::UPSTREAM_PATCH_PATHS", { local_path => upstream_path })
+    recipe = [recipe.unpack1("m0").sub(local_path, upstream_path)].pack("m0")
+    patch_api[-1] = patch_api.last.sub(local_path, upstream_path)
     captures = {
       ["gh", "api", "repos/Homebrew/homebrew-core/contents/Formula/f/foo.rb?ref=#{'c' * 40}"] => JSON.generate("sha" => "d" * 40, "content" => recipe),
       patch_api => JSON.generate(payload),
@@ -822,49 +831,29 @@ RSpec.describe HomebrewTap::ProvenanceVerifier do
     end
   end
 
-  it "verifies an older pinned bottle and attested digest" do
-    bottle_path = write("cache/foo.bottle.tar.gz", "bottle")
-    manifest, bottle_sha, recipe, info = setup_manifest(bottle_path: bottle_path, core_version: "2.0.0")
-    api_command = ["gh", "api", "repos/Homebrew/homebrew-core/contents/Formula/f/foo.rb?ref=#{'c' * 40}"]
-    cache_command = [*described_class::HOMEBREW_ENV, "brew", "--cache", "--bottle-tag=arm64_tahoe", "--formula", "grantbirki/tap/foo"]
-    attestation_command = [
-      "gh", "attestation", "verify", bottle_path,
-      "--repo", "Homebrew/homebrew-core",
-      "--format", "json"
-    ]
-    runner = FakeRunner.new(captures: {
-                              api_command => JSON.generate("sha" => "d" * 40, "content" => recipe),
-                              core_info_command => info,
-                              cache_command => bottle_path,
-                              attestation_command => attestation_payload(bottle_sha)
-                            })
-
-    expect(described_class.new(manifest: manifest, runner: runner).verify!(["--all"])).to eq(true)
-    expect(runner.commands).to include([
-                                         *described_class::HOMEBREW_ENV,
-                                         "brew", "fetch", "--force", "--bottle-tag=arm64_tahoe", "--formula", "grantbirki/tap/foo"
-                                       ])
+  it "rejects a local recipe that changed after manifest validation" do
+    path = write("Formula/foo.rb", "unreviewed")
+    _stdout, stderr, status = Open3.capture3(
+      RbConfig.ruby, "-e", fake_core_api + described_class::CORE_FETCH_SCRIPT,
+      "foo", "1.0.0", "{}", "e" * 64, "local", path,
+    )
+    expect(status.success?).to be(false)
+    expect(stderr).to include("local recipe changed")
   end
 
-  it "verifies the pinned bottle when only the current core revision differs" do
-    bottle_path = write("cache/foo.bottle.tar.gz", "bottle")
-    manifest, bottle_sha, recipe, info = setup_manifest(bottle_path: bottle_path, revision: 1, core_revision: 2)
-    runner = FakeRunner.new(captures: {
-                              ["gh", "api", "repos/Homebrew/homebrew-core/contents/Formula/f/foo.rb?ref=#{'c' * 40}"] => JSON.generate("sha" => "d" * 40, "content" => recipe),
-                              core_info_command => info,
-                              [*described_class::HOMEBREW_ENV, "brew", "--cache", "--bottle-tag=arm64_tahoe", "--formula", "grantbirki/tap/foo"] => bottle_path,
-                              [
-                                "gh", "attestation", "verify", bottle_path,
-                                "--repo", "Homebrew/homebrew-core",
-                                "--format", "json"
-                              ] => attestation_payload(bottle_sha)
-                            })
+  it "uses the reviewed checkout when the core version or revision differs" do
+    [{ core_version: "2.0.0" }, { revision: 1, core_revision: 2 }].each do |options|
+      manifest, sha, recipe, info = setup_manifest(**options)
+      version = manifest.formula_entry("foo").fetch("version")
+      runner = FakeRunner.new(captures: {
+                                ["gh", "api", "repos/Homebrew/homebrew-core/contents/Formula/f/foo.rb?ref=#{'c' * 40}"] => JSON.generate("sha" => "d" * 40, "content" => recipe),
+                                core_info_command => info,
+                                local_fetch_command(recipe, sha: sha, version: version) => core_fetch_payload(sha: sha),
+                                bottle_attestation_command => attestation_payload(sha)
+                              })
 
-    expect(described_class.new(manifest: manifest, runner: runner).verify!(["foo"])).to eq(true)
-    expect(runner.commands).to include([
-                                         *described_class::HOMEBREW_ENV,
-                                         "brew", "fetch", "--force", "--bottle-tag=arm64_tahoe", "--formula", "grantbirki/tap/foo"
-                                       ])
+      expect(described_class.new(manifest: manifest, runner: runner).verify!(["--all"])).to eq(true)
+    end
   end
 
   it "fails closed on missing commands, invalid selections, recipes, metadata, bottles, and attestations" do
@@ -915,11 +904,11 @@ RSpec.describe HomebrewTap::ProvenanceVerifier do
 
   it "rejects malformed attestation output" do
     bottle_path = write("cache/foo.bottle.tar.gz", "bottle")
-    manifest, _bottle_sha, recipe, info = setup_manifest(bottle_path: bottle_path, core_version: "2.0.0")
+    manifest, bottle_sha, recipe, info = setup_manifest(bottle_path: bottle_path, core_version: "2.0.0")
     runner = FakeRunner.new(captures: {
                               ["gh", "api", "repos/Homebrew/homebrew-core/contents/Formula/f/foo.rb?ref=#{'c' * 40}"] => JSON.generate("sha" => "d" * 40, "content" => recipe),
                               core_info_command => info,
-                              [*described_class::HOMEBREW_ENV, "brew", "--cache", "--bottle-tag=arm64_tahoe", "--formula", "grantbirki/tap/foo"] => bottle_path,
+                              local_fetch_command(recipe, sha: bottle_sha) => core_fetch_payload(sha: bottle_sha),
                               [
                                 "gh", "attestation", "verify", bottle_path,
                                 "--repo", "Homebrew/homebrew-core",

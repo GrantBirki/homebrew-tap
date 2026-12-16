@@ -438,6 +438,9 @@ module HomebrewTap
       "HOMEBREW_NO_AUTO_UPDATE=1"
     ].freeze
     CORE_REPOSITORY = "Homebrew/homebrew-core"
+    UPSTREAM_PATCH_PATHS = {
+      "Patches/python@3.14/3.13-sysconfig.patch" => "Patches/python/3.13-sysconfig.diff"
+    }.freeze
     CORE_SIGNER_WORKFLOWS = %w[
       dispatch-build-bottle.yml
       dispatch-rebottle.yml
@@ -455,13 +458,21 @@ module HomebrewTap
       require "api/formula"
       token, version, expected_json, recipe_sha256 = ARGV
       expected = JSON.parse(expected_json)
-      api_formula = Formulary.factory("homebrew/core/#{token}")
-      download = Homebrew::API::Formula.source_download(api_formula)
-      unless Digest::SHA256.file(download.symlink_location).hexdigest == recipe_sha256
-        raise "#{token} current core recipe differs from the reviewed recipe"
+      if ARGV[4] == "local"
+        path = Pathname(ARGV.fetch(5))
+        contents = path.read
+        raise "#{token} local recipe changed" unless Digest::SHA256.hexdigest(contents) == recipe_sha256
+
+        formula = Formulary.from_contents(token, path, contents)
+      else
+        api_formula = Formulary.factory("homebrew/core/#{token}")
+        download = Homebrew::API::Formula.source_download(api_formula)
+        unless Digest::SHA256.file(download.symlink_location).hexdigest == recipe_sha256
+          raise "#{token} current core recipe differs from the reviewed recipe"
+        end
+        formula = Homebrew::API::Formula.source_download_formula(api_formula)
+        raise "#{token} did not load from homebrew/core" unless formula.tap&.core_tap?
       end
-      formula = Homebrew::API::Formula.source_download_formula(api_formula)
-      raise "#{token} did not load from homebrew/core" unless formula.tap&.core_tap?
       files = formula.bottle_hash.fetch("files")
       actual = files.to_h { |tag, metadata| [tag.to_s, metadata.fetch("sha256")] }
       unless formula.pkg_version.to_s == version && actual == expected
@@ -517,9 +528,11 @@ module HomebrewTap
       recipe_sha256 = verify_recipe!(token, entry)
       info = core_info(token)
       if info["version"] == entry["version"] && info["digests"] == digests
-        verify_current_core!(token, entry["version"], digests, recipe_sha256)
+        verify_bottles!(token, entry["version"], digests, recipe_sha256)
       else
-        digests.each { |tag, digest| verify_pinned_bottle!(token, tag, digest) }
+        # The installed tap can lag behind the checkout under review.
+        path = File.join(manifest.root, "Formula", "#{token}.rb")
+        verify_bottles!(token, entry["version"], digests, entry.fetch("local_file_sha256"), "local", path)
       end
       token
     end
@@ -555,6 +568,7 @@ module HomebrewTap
                                     .gsub(/^  head\s+.*\n/, "")
       urls = without_head.scan(/^\s*(url|mirror)\s+"([^"]+)"/i)
       files = without_head.scan(/^\s*(file)\s+"([^"]+)"/i)
+      files = files.map { |kind, path| [kind, UPSTREAM_PATCH_PATHS.fetch(path, path)] }
       git_refs = without_head.scan(/\b(tag|revision):\s*"([^"]+)"/i)
       hashes = without_head.scan(/\b[0-9a-f]{40}(?:[0-9a-f]{24})?\b/i).map { |value| ["hash", value] }
       urls + files + git_refs + hashes
@@ -564,7 +578,7 @@ module HomebrewTap
       entry.fetch("recipe_patches", {}).each do |path, metadata|
         response = runner.capture(
           "gh", "api",
-          "repos/#{entry.fetch("recipe_repository")}/contents/#{path}?ref=#{entry.fetch("recipe_commit")}",
+          "repos/#{entry.fetch("recipe_repository")}/contents/#{UPSTREAM_PATCH_PATHS.fetch(path, path)}?ref=#{entry.fetch("recipe_commit")}",
         )
         payload = JSON.parse(response)
         content = payload.fetch("content").unpack1("m")
@@ -600,10 +614,10 @@ module HomebrewTap
       raise Error, "invalid homebrew/core metadata for #{token}: #{e.message}"
     end
 
-    def verify_current_core!(token, version, digests, recipe_sha256)
+    def verify_bottles!(token, version, digests, recipe_sha256, *source)
       output = runner.capture(
         *HOMEBREW_ENV,
-        "brew", "ruby", "-e", CORE_FETCH_SCRIPT, token, version, JSON.generate(digests), recipe_sha256,
+        "brew", "ruby", "-e", CORE_FETCH_SCRIPT, token, version, JSON.generate(digests), recipe_sha256, *source,
       )
       json = output.lines.reverse.find { |line| line.lstrip.start_with?("[") } || output
       bottles = JSON.parse(json)
@@ -617,16 +631,6 @@ module HomebrewTap
       end
     rescue JSON::ParserError => e
       raise Error, "invalid attestation metadata for #{token}: #{e.message}"
-    end
-
-    def verify_pinned_bottle!(token, tag, digest)
-      full_name = "#{TAP_NAME}/#{token}"
-      runner.run!(
-        *HOMEBREW_ENV,
-        "brew", "fetch", "--force", "--bottle-tag=#{tag}", "--formula", full_name,
-      )
-      cache_path = runner.capture(*HOMEBREW_ENV, "brew", "--cache", "--bottle-tag=#{tag}", "--formula", full_name).strip
-      verify_bottle_attestation!(token, tag, digest, cache_path)
     end
 
     def verify_bottle_attestation!(token, tag, digest, cache_path)

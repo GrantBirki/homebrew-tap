@@ -133,6 +133,18 @@ RSpec.describe HomebrewTap::Installer do
     expect(fake.commands).to be_empty
   end
 
+  it "flags privileged Docker downgrades even when only the build number changed" do
+    write("Brewfile", %(cask "grantbirki/tap/docker-desktop"\n))
+    write_cask("docker-desktop", "1.0,9")
+    receipt(@root, :cask, "docker-desktop", body: cask_receipt("grantbirki/tap", "1.0,10"))
+    fake = runner(prefix: @root)
+    out = StringIO.new
+
+    expect(described_class.new(argv: ["--dry-run"], runner: fake, out: out, repo_root: @root).run).to eq(0)
+    expect(out.string).to include("[PRIVILEGED] [DOWNGRADE]", "brew reinstall --cask grantbirki/tap/docker-desktop")
+    expect(fake.commands).to be_empty
+  end
+
   it "restores the pin if a reinstall fails and detects a successful command that left the old version" do
     write("Brewfile", %(brew "grantbirki/tap/bash"\n))
     write_formula("bash", "5.1")

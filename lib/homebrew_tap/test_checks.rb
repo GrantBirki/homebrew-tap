@@ -15,12 +15,13 @@ module HomebrewTap
     LOCAL_CONTENT_ENV = (HOMEBREW_ENV + ["HOMEBREW_NO_INSTALL_FROM_API=1"]).freeze
 
     FORMULA_TOKENS = %w[
-      ansible bash bat dfu-programmer eza ffmpeg gh git-lfs gnupg hugo imagemagick libyaml llama.cpp
-      osv-scanner pinentry-mac ripgrep rustup swiftformat swiftlint tart tfenv tree
-      uninstall vector yq
+      ansible bash bat dfu-programmer eza ffmpeg gh git-lfs gnupg goenv hugo imagemagick libyaml llama.cpp
+      nodenv osv-scanner pinentry-mac platformio pyenv python@3.14 rbenv ripgrep rustup swiftformat swiftlint
+      tart tfenv tree uninstall vector xcodegen yq
     ].freeze
     CASK_TOKENS = %w[
-      alacritty blender blockblock goreleaser imageoptim karabiner-elements keepassxc knockknock osquery santa secretive
+      alacritty blender blockblock docker-desktop goreleaser imageoptim karabiner-elements keepassxc
+      knockknock osquery raspberry-pi-imager santa secretive visual-studio-code
     ].freeze
     RUBOCOP_PATHS = %w[lib spec].freeze
 
