@@ -4,16 +4,16 @@ cask "aws-cli" do
 
   url "https://awscli.amazonaws.com/AWSCLIV2-#{version}.pkg"
   name "AWS Command Line Interface"
-  desc "Manage Amazon Web Services from the command line"
+  desc "Command-line tool for Amazon Web Services"
   homepage "https://aws.amazon.com/cli/"
 
   livecheck do
-    url "https://github.com/aws/aws-cli.git"
+    url "https://github.com/aws/aws-cli"
     regex(/^(2\.\d+\.\d+)$/i)
     strategy :git
   end
 
-  depends_on macos: :big_sur
+  depends_on :macos
 
   pkg "AWSCLIV2-#{version}.pkg"
 
