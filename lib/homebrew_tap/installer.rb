@@ -24,7 +24,7 @@ module HomebrewTap
     HOMEBREW_ENV = { "HOMEBREW_REQUIRE_TAP_TRUST" => nil, "HOMEBREW_NO_REQUIRE_TAP_TRUST" => nil }.freeze
     UPDATE_ENV = HOMEBREW_ENV.merge("HOMEBREW_UPDATE_TO_TAG" => "1").freeze
     MIN_HOMEBREW_MAJOR = 6
-    PRIVILEGED_CASKS = %w[blockblock karabiner-elements osquery santa].freeze
+    PRIVILEGED_CASKS = %w[blockblock docker-desktop karabiner-elements osquery santa].freeze
     STATUS_ORDER = %i[tap_managed wrong_tap missing unknown_receipt].freeze
     STATUS_LABELS = {
       tap_managed: "tap-managed",
@@ -290,7 +290,7 @@ module HomebrewTap
     end
 
     def normalize_version(version)
-      version.to_s.tr("_", ".")
+      version.to_s.tr("_,", ".")
     end
 
     def package_command(action, entry)

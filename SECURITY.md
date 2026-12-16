@@ -12,7 +12,7 @@ details, credentials, or private machine information.
 
 The tap controls its direct roots:
 
-- The tap-qualified entries in `Brewfile` select reviewed recipes. Unqualified formulae and casks follow the official taps and have no repository version pin.
+- Every formula and cask in `Brewfile` selects a reviewed recipe from this tap.
 - `provenance.yml` binds each checked-in formula and cask to its reviewed
   upstream recipe or release.
 
@@ -131,6 +131,8 @@ Alacritty remains scheduled for Homebrew disablement on September 1, 2026 becaus
 
 Some applications can move independently of their cask pin:
 
+- In Docker Desktop, open [Settings → Updates](https://docs.docker.com/desktop/settings-and-maintenance/settings/#updates). Turn off **Always download updates** and then **Automatically check for updates** on each Mac.
+- In VS Code, set [`update.mode`](https://code.visualstudio.com/docs/supporting/faq#_how-do-i-opt-out-of-vs-code-autoupdates) to `none` in user settings. Extensions have separate update settings.
 - ImageOptim enables automatic checks and allows silent updates if selected. To disable both, quit the app and set the [Sparkle preferences](https://sparkle-project.org/documentation/customization/) below.
 - Karabiner-Elements can [check periodically](https://karabiner-elements.pqrs.org/docs/releasenotes/). Disable automatic checks in its Update settings. Its bundled updater disallows silent updates.
 - The optional Llama menu bar app enables Sentry reporting without an in-app opt-out, checks for Sparkle updates by default, and can independently download an engine. It stays outside the default Brewfile; see [the release and control review](docs/llama-app.md) before first launch. Pinning this cask does not make its runtime or network behavior fully pinned.

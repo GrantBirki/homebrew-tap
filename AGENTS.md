@@ -262,7 +262,7 @@ For a pinned cask:
 12. Run parser, provenance, style, and repository tests without installing the
     cask.
 
-Treat blockblock, karabiner-elements, osquery, and santa as privileged casks.
+Treat blockblock, docker-desktop, karabiner-elements, osquery, and santa as privileged casks.
 Their installation or reinstallation may prompt for privileges or modify
 system security state.
 
@@ -402,7 +402,7 @@ Receipt reporting includes:
 - Target version
 - Target tap
 - A downgrade marker when applicable
-- A privileged marker for the four privileged casks
+- A privileged marker for casks that can modify privileged components
 
 Do not add an interactive confirmation prompt to normal repointing. The
 operator review surface is the dry run.

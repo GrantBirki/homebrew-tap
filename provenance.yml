@@ -309,6 +309,35 @@ formulae:
     adopted_at: '2026-10-22T05:43:45Z'
     adoption_commit: 785772913588e032fc491fd1ee22b7aa8b54b065
     cooldown_exception:
+  goenv:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_path: Formula/g/goenv.rb
+    recipe_commit: be295c4c9d6381e5c447cbae328e65d6d5fca847
+    recipe_blob: fadbfd0c59fa7c0c160739dccf6aedf95d7a7a54
+    local_file_sha256: 9148e036ec1d795c125377b7be8cc8bec7a6d1169171910a176ec8ba5cfb70c2
+    version: 3.2.3
+    release_published_at: '2026-12-01T17:55:09Z'
+    release_evidence:
+      description: GitHub release published_at
+      reference: https://github.com/go-nv/goenv/releases/tag/3.2.3
+    adopted_at: '2026-12-16T21:05:23Z'
+    adoption_commit: 21ccc2fdc1ca5db2ff67c71c93419f127136a351
+    adoption_reason: Use the reviewed goenv release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Omit the commented head example.
+    - Set the Homebrew core bottle root explicitly.
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-12-16T21:06:26Z'
+      digests:
+        arm64_golden_gate: 1405930ab4cb53c47c82a93b7ffab29bb05905ca9b077b0f7eec3c0eaa5bdffc
+        arm64_tahoe: 1405930ab4cb53c47c82a93b7ffab29bb05905ca9b077b0f7eec3c0eaa5bdffc
+        arm64_sequoia: 1405930ab4cb53c47c82a93b7ffab29bb05905ca9b077b0f7eec3c0eaa5bdffc
+        arm64_linux: eb52a47a75ca2872c2958b0fda6174977292033e90477fcf72792f718485f4d5
+        x86_64_linux: 271ad5dc89bd2aa9018e853aefc47164c203f580625efc576ede6aca08da600f
   hugo:
     source_type: homebrew-core
     recipe_commit: 58d221dd9c7acd496ec17d85c6077fdc798a3105
@@ -445,6 +474,31 @@ formulae:
         arm64_sequoia: 6c2507c840fc8c0f92c87827e9512b087a75227d375114460bee275b22a81730
         arm64_linux: 482009da5a636ad5f7819b9a373d37f2e6d5d65962edba6c173d6dfd36e6e8e8
         x86_64_linux: 2e167c827a989e1131d44d1d87beb6fc520a2b250988c08c4a3172b70e36f4c3
+  nodenv:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_path: Formula/n/nodenv.rb
+    recipe_commit: 4c16562586eb9e1491bd8822bc5f00cd7bfcf540
+    recipe_blob: 47b90de007846798504f108edbca19874ca6387f
+    local_file_sha256: 291a78e0a496b1f09da3a8b5d91dc24c30ce36b4bc14a72e2c3afe9d2b591b2b
+    version: 1.6.2
+    release_published_at: '2025-07-30T14:35:20Z'
+    release_evidence:
+      description: GitHub release published_at
+      reference: https://github.com/nodenv/nodenv/releases/tag/v1.6.2
+    adopted_at: '2026-12-16T21:05:23Z'
+    adoption_commit: 21ccc2fdc1ca5db2ff67c71c93419f127136a351
+    adoption_reason: Use the reviewed nodenv release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Remove the mutable head spec and any head-only build logic.
+    - Set the Homebrew core bottle root explicitly.
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-12-16T21:06:48Z'
+      digests:
+        all: a01dda203871fb80f56351ebb37f528f1f65de52f681a57e98d38d5fa6911792
   osv-scanner:
     source_type: homebrew-core
     recipe_repository: Homebrew/homebrew-core
@@ -515,6 +569,119 @@ formulae:
         arm64_ventura: 9fd717f5a5b6223bd307503d72290ba678b8f0af9d185e952741bd6f73dab482
         sonoma: bac8b8241d3fa0eaaba5bb9073f1f5a32fa064ab59ab2f230a1e86efb432d9d8
         ventura: e454945cc2ca007d6c030f75389380aa3892183bf9214181c98b5949cc3ecddf
+  platformio:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_path: Formula/p/platformio.rb
+    recipe_commit: 5eef4602ee28269ab97fac372525fd3a4163356a
+    recipe_blob: ddcb05cd7b0affc78e1f622fe98147b080291c2f
+    local_file_sha256: '08227fc148ddbd0ada67cba097b38d0aedcc436ad022af32fa9da40bee40d271'
+    version: 6.2.0_1
+    release_published_at: '2026-09-05T20:23:59Z'
+    release_evidence:
+      description: GitHub release published_at
+      reference: https://github.com/platformio/platformio-core/releases/tag/v6.2.0
+    adopted_at: '2026-12-16T21:05:23Z'
+    adoption_commit: 21ccc2fdc1ca5db2ff67c71c93419f127136a351
+    adoption_reason: Use the reviewed platformio release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Remove the mutable head spec and any head-only build logic.
+    - Set the Homebrew core bottle root explicitly.
+    - Allow network access only for the upstream board lookup test.
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-12-16T21:07:01Z'
+      digests:
+        all: c5ecbf6dd0ba8e617952a1be5bca71b2c5f66dfb40eb2d3f8a76310474659a86
+  pyenv:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_path: Formula/p/pyenv.rb
+    recipe_commit: 6869c0176acf9bac9b9f224ca1a10968a4ebeed7
+    recipe_blob: 93e2423e9aad65c935b3aa69b691341063b07c28
+    local_file_sha256: 569a63e1fe9517dda3ae28e31a3b88b471e84014556d7c98648727c10e2d5056
+    version: 2.9.0
+    release_published_at: '2026-12-09T15:39:48Z'
+    release_evidence:
+      description: GitHub release published_at
+      reference: https://github.com/pyenv/pyenv/releases/tag/v2.9.0
+    adopted_at: '2026-12-16T21:05:23Z'
+    adoption_commit: 21ccc2fdc1ca5db2ff67c71c93419f127136a351
+    adoption_reason: Use the reviewed pyenv release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Remove the mutable head spec and any head-only build logic.
+    - Set the Homebrew core bottle root explicitly.
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-12-16T21:07:33Z'
+      digests:
+        arm64_golden_gate: c70d6dc39b04cde4c1dd77b296a755f1e5d9b0b1e59d12d0957ee4d914574f4e
+        arm64_tahoe: 2ab551e1726e7d4b512568b41adaeb0385767c22ab8788975021d83176be41fd
+        arm64_sequoia: 953dd450a56d3bd9e84e92faaba860451d6e6adaf372a570986a40d4091367b1
+        arm64_linux: fd906d6da8d5f80882330da12536c4c378bade746abe1cfc5fac03abe3640ead
+        x86_64_linux: 75433cdff8faea68d5a0bc94d3834479f7c74ed6d944d49bb89a74025cb7a047
+  python@3.14:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_path: Formula/p/python@3.14.rb
+    recipe_commit: 22bd8b6280e6f4cd0621d875037dd22156b26437
+    recipe_blob: 64992f01319a5685f2968a0359ab39ca1e66cf86
+    local_file_sha256: 994b6fa0ae7d401e3efc0dc98cebc65f17469729cd294ca93079c3ecaa07cf1e
+    version: 3.14.10
+    release_published_at: '2026-10-25T04:15:45Z'
+    release_evidence:
+      description: Python release API release_date
+      reference: https://www.python.org/api/v2/downloads/release/?name=Python%203.14.10
+    adopted_at: '2026-12-16T21:05:23Z'
+    adoption_commit: 21ccc2fdc1ca5db2ff67c71c93419f127136a351
+    adoption_reason: Use the reviewed python@3.14 release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Set the Homebrew core bottle root explicitly.
+    - Keep the upstream Patches/python/3.13-sysconfig.diff bytes under the tap's versioned formula path.
+    recipe_patches:
+      Patches/python@3.14/3.13-sysconfig.patch:
+        blob: 4d8e37799921ea0372c758c23544b94a92e87a08
+        sha256: 9f2eae1d08720b06ac3d9ef1999c09388b9db39dfb52687fc261ff820bff20c3
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-12-16T21:08:50Z'
+      digests:
+        arm64_golden_gate: 8a4a8cb5daccdbd74863492b9a811a18ecc99254234a4a96167dba81edac6a8f
+        arm64_tahoe: '013959a783453ac8f90c1f15b00ed1cd4de8a9ec4fec77f7315dd623d2112e8d'
+        arm64_sequoia: 3dcd45b223dd802e61f7504e1d4cfabd811d9c786529ae999cdce7d87e9aa3a8
+        arm64_linux: 2fcd98d4d57e77032984771e0865a6abdad5d8913529a9be8e18b5c3c89a4cd3
+        x86_64_linux: 641d0f0512a23bb516b02368c66d2f5287e4dd66f499488c1bbdc138bcf5d0b2
+  rbenv:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_path: Formula/r/rbenv.rb
+    recipe_commit: 5b716e4b8ec335770feed5f7902c2f1da84a426d
+    recipe_blob: d59b23846bc7501edb3571130abcb60687414a52
+    local_file_sha256: ad360b6ebceb5be5920c44e37a78d798d960fc1b4eddab47f69e62c7466dba66
+    version: 1.3.2
+    release_published_at: '2025-01-08T14:05:30Z'
+    release_evidence:
+      description: GitHub release published_at
+      reference: https://github.com/rbenv/rbenv/releases/tag/v1.3.2
+    adopted_at: '2026-12-16T21:05:23Z'
+    adoption_commit: 21ccc2fdc1ca5db2ff67c71c93419f127136a351
+    adoption_reason: Use the reviewed rbenv release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Remove the mutable head spec and any head-only build logic.
+    - Set the Homebrew core bottle root explicitly.
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-12-16T21:06:54Z'
+      digests:
+        all: 8158fb1f059c1316523b2cc9074c5c041b3944828dc3b76cb032f893e754f013
   ripgrep:
     source_type: homebrew-core
     recipe_repository: Homebrew/homebrew-core
@@ -812,6 +979,34 @@ formulae:
     - Made post-install directories explicitly relative to Homebrew's var directory.
     artifacts:
       asset_01: 9ee68426941755b74c5033fdad27e87484d0c4da607c5f41b379660fa2e9db1f
+  xcodegen:
+    source_type: homebrew-core
+    recipe_repository: Homebrew/homebrew-core
+    recipe_path: Formula/x/xcodegen.rb
+    recipe_commit: a33c03507920c04766b647fdd33fdb9701c07566
+    recipe_blob: 24d0f78277d97f8e4267490e9a4575868a3a6d38
+    local_file_sha256: f4c4be521aaa8e7b7e6f22292cf7d75784d9073e3a1b1e629fb7a1572d2ca8e5
+    version: 2.46.0
+    release_published_at: '2026-07-16T06:43:31Z'
+    release_evidence:
+      description: GitHub release published_at
+      reference: https://github.com/yonaskolb/XcodeGen/releases/tag/2.46.0
+    adopted_at: '2026-12-16T21:05:23Z'
+    adoption_commit: 21ccc2fdc1ca5db2ff67c71c93419f127136a351
+    adoption_reason: Use the reviewed xcodegen release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Remove the mutable head spec and any head-only build logic.
+    - Set the Homebrew core bottle root explicitly.
+    bottles:
+      repository: Homebrew/homebrew-core
+      verified_at: '2026-12-16T21:08:31Z'
+      digests:
+        arm64_tahoe: 69a3584c1c9118cd37e45565b8679e1c84663e783e720c68e85ef6000a52c870
+        arm64_sequoia: 0f06608766b94ca4ca5eb380ff38abfa908015f05c7f0eef41f22ac2a97c4288
+        arm64_sonoma: e23b1e8501ad0276d810f41d195ad30787e55634e845c039d4ce015491455dba
+        sonoma: d0e021076a96894c2d48a51003e99ab4885130f69ea922a67de8bef3062c5a50
   yq:
     source_type: homebrew-core
     recipe_repository: Homebrew/homebrew-core
@@ -951,6 +1146,27 @@ casks:
     - Removed the deprecated verified URL parameter. Retain active release livecheck.
     artifacts:
       default: 7e5a332a4da6a22e8b494418c3cac241d24b43176c8bfc4bb2ef8bdc640bd4c7
+  docker-desktop:
+    source_type: homebrew-cask
+    recipe_repository: Homebrew/homebrew-cask
+    recipe_path: Casks/d/docker-desktop.rb
+    recipe_commit: 4fdf60f71a91dd81319bba22938ed4d62059f310
+    recipe_blob: 278b9d110e55f9a9844e6055c711dcc30c3a63a3
+    local_file_sha256: 957f3106538884a4a58ae3de4638e7e8579d81bb13089a7742b697b53e98f919
+    version: 4.99.0,245822
+    release_published_at: '2026-11-09T09:43:37Z'
+    release_evidence:
+      description: Docker Desktop appcast pubDate for build 245822
+      reference: https://desktop.docker.com/mac/main/arm64/appcast.xml
+    adopted_at: '2026-12-16T21:11:25Z'
+    adoption_commit: c510e1e61378fdc139baaf10b068831533fae2ed
+    adoption_reason: Use the reviewed docker-desktop release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes: []
+    artifacts:
+      arm64: 0ede7f9917b55c396a17b03c069cadf457a7d21904bc264c6d398fe132da7fb9
+      intel: '0584a21e7503a4e12e25c7c829ef9439ceca6f453842e47ade9d1961c2fbd2af'
   espresso:
     source_type: personal-release
     upstream_repository: grantbirki/espresso
@@ -1183,6 +1399,26 @@ casks:
     upstream_repository: osquery/osquery
     upstream_tag: 5.24.1
     upstream_commit: 6a1e2c0888b7eae5122cac12ffe174069554c3d3
+  raspberry-pi-imager:
+    source_type: homebrew-cask
+    recipe_repository: Homebrew/homebrew-cask
+    recipe_path: Casks/r/raspberry-pi-imager.rb
+    recipe_commit: e052bb772c90ee897e269dd9f514d1906974c72c
+    recipe_blob: 597fcca928e51e2558312ce53faf8e672da70490
+    local_file_sha256: 6b6ed496c21368935d0d0aed0effe70d9b2ccaa69733b92e5ba0d22e97ebbcf7
+    version: 2.0.12
+    release_published_at: '2026-10-08T16:36:14Z'
+    release_evidence:
+      description: GitHub release published_at. Tag v2.0.12 resolves to 84b03d96cd4c390ebe475a4b5db5735e5535e9a6.
+      reference: https://github.com/raspberrypi/rpi-imager/releases/tag/v2.0.12
+    adopted_at: '2026-12-16T21:11:25Z'
+    adoption_commit: c510e1e61378fdc139baaf10b068831533fae2ed
+    adoption_reason: Use the reviewed raspberry-pi-imager release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes: []
+    artifacts:
+      default: 15b1a94c712c0032750855653c2bf129dceb401329fbce0a83d7cf05dc58a421
   santa:
     source_type: homebrew-cask
     recipe_repository: Homebrew/homebrew-cask
@@ -1282,3 +1518,25 @@ casks:
     - Restricted installation to Apple silicon.
     artifacts:
       default: 22e3820aa8ac4fd7bf0716bae0484b138d2b11486a45e9d4556dcd2ad0719385
+  visual-studio-code:
+    source_type: homebrew-cask
+    recipe_repository: Homebrew/homebrew-cask
+    recipe_path: Casks/v/visual-studio-code.rb
+    recipe_commit: 1498c45816b10052c2759e233501ba2fdd9e7972
+    recipe_blob: b54ccd5bdf8f34a87baa1e60d2563e1d567d0199
+    local_file_sha256: bc927f70871c9596c903bde2d076ca9ade2fc90da983c2f5f7da5f40c06360e0
+    version: 1.150.0
+    release_published_at: '2026-12-09T10:54:01Z'
+    release_evidence:
+      description: GitHub release published_at. Tag 1.150.0 resolves to c1c08d4bc39acf595a956a93846b9cd257d466af.
+      reference: https://github.com/microsoft/vscode/releases/tag/1.150.0
+    adopted_at: '2026-12-16T21:11:25Z'
+    adoption_commit: c510e1e61378fdc139baaf10b068831533fae2ed
+    adoption_reason: Use the reviewed visual-studio-code release on new machines and keep upgrades explicit.
+    legacy_baseline:
+    cooldown_exception:
+    local_changes:
+    - Keep only the reviewed current release and require Monterey or newer.
+    artifacts:
+      arm64: 31a90ddefe68a95eb6164aa6e34e9fcbf565ca0fd500f9135fc85629ff1a8a33
+      intel: ab9e4fff1b9c211697b417c034197f929c1ea05395919dbf06e76b9730a20669

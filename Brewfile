@@ -48,6 +48,10 @@ brew "grantbirki/tap/hugo", trusted: true
 brew "grantbirki/tap/osv-scanner", trusted: true
 # Pinentry for GPG on Mac
 brew "grantbirki/tap/pinentry-mac", trusted: true
+# Embedded development tools
+brew "grantbirki/tap/platformio", trusted: true
+# Python 3.14
+brew "grantbirki/tap/python@3.14", trusted: true
 # Fast recursive search
 brew "grantbirki/tap/ripgrep", trusted: true
 # Rust toolchain installer
@@ -64,19 +68,21 @@ brew "grantbirki/tap/tfenv", trusted: true
 if OS.mac? && RbConfig::CONFIG["host_cpu"] == "arm64"
   brew "grantbirki/tap/vector", trusted: true
 end
+# Xcode project generator
+brew "grantbirki/tap/xcodegen", trusted: true
 # YAML processor
 brew "grantbirki/tap/yq", trusted: true
 
 ### Version Managers ###
 
 # Go version management
-brew "goenv"
+brew "grantbirki/tap/goenv", trusted: true
 # Node.js version manager
-brew "nodenv"
+brew "grantbirki/tap/nodenv", trusted: true
 # Python version management
-brew "pyenv"
+brew "grantbirki/tap/pyenv", trusted: true
 # Ruby version manager
-brew "rbenv"
+brew "grantbirki/tap/rbenv", trusted: true
 
 ### Casks ###
 
@@ -91,6 +97,8 @@ if OS.mac? && RbConfig::CONFIG["host_cpu"] == "arm64"
 end
 # Persistence monitor
 cask "grantbirki/tap/blockblock", trusted: true
+# Container development
+cask "grantbirki/tap/docker-desktop", trusted: true
 # Endpoint instrumentation and scheduled host queries
 cask "grantbirki/tap/osquery", trusted: true
 # Pinned keyboard customiser from this tap
@@ -99,11 +107,13 @@ cask "grantbirki/tap/karabiner-elements", trusted: true
 cask "grantbirki/tap/keepassxc", trusted: true
 # Image compression GUI
 cask "grantbirki/tap/imageoptim", trusted: true
-# https://formulae.brew.sh/cask/raspberry-pi-imager#default
-cask "raspberry-pi-imager"
+# Raspberry Pi image writer
+cask "grantbirki/tap/raspberry-pi-imager", trusted: true
 # Pinned KnockKnock version from this tap
 cask "grantbirki/tap/knockknock", trusted: true
 # Secure Enclave SSH agent
 cask "grantbirki/tap/secretive", trusted: true
 # Pinned Santa version from this tap
 cask "grantbirki/tap/santa", trusted: true
+# Code editor
+cask "grantbirki/tap/visual-studio-code", trusted: true

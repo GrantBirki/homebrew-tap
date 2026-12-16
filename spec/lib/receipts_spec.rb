@@ -63,6 +63,23 @@ RSpec.describe HomebrewTap::ReceiptScanner do
     expect(unknown.error).not_to be_empty
   end
 
+  it "checks Docker's build number and accounts for Raspberry Pi Imager's version prefix" do
+    { "docker-desktop" => ["1.2,34", "1.2"], "raspberry-pi-imager" => ["1.2", "v1.2"] }.each do |token, (version, short)|
+      receipt(@root, :cask, token, body: { "source" => { "tap" => "grantbirki/tap", "version" => version } })
+      app = File.join(@root, "Caskroom", token, version, "Test.app")
+      FileUtils.mkdir_p(File.dirname(app))
+      File.symlink(File.join(@root, "Test.app"), app)
+      plist = File.join(app, "Contents/Info.plist")
+      runner = FakeRunner.new(captures: {
+                                ["/usr/bin/plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", plist] => short,
+                                ["/usr/bin/plutil", "-extract", "CFBundleVersion", "raw", "-o", "-", plist] => "34"
+                              })
+      status = described_class.new(prefix: @root, runner: runner).classify(entry(:cask, token))
+      expect(status.matches_version?(version)).to be(true)
+      expect(status.app_version).to eq(version)
+    end
+  end
+
   it "finds versioned cask metadata receipts" do
     prefix = File.join(@root, "brew")
     path = File.join(prefix, "Caskroom", "secretive", ".metadata", "3.0.4", "20260529010101.123", "INSTALL_RECEIPT.json")

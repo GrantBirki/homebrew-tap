@@ -42,7 +42,9 @@ script/install
 
 The installer adds missing Brewfile packages with `brew bundle install --no-upgrade`. It pins this tap's packages, including optional ones you already installed from this tap. A later `brew upgrade` skips those pins. To change a version, commit the reviewed recipe and provenance changes, then run `script/install`. It temporarily unpins each changed package, reinstalls it and restores its pin. Review downgrades and privileged cask hooks in the dry run first.
 
-Unqualified Brewfile entries and transitive dependencies have no version pin in this repo. Homebrew pins also cannot stop an app's own updater. See [application update settings](SECURITY.md#gatekeeper-and-application-updates).
+If another tap already has a package pinned, the installer stops before making changes. Run `script/install --dry-run --no-repoint` to preview the plan while keeping those pins. To switch a package to this tap, review its target version, unpin only that package with `brew unpin`, then run the installer again.
+
+Homebrew still manages transitive dependencies. Pins cannot stop an app's own updater. See [application update settings](SECURITY.md#gatekeeper-and-application-updates).
 
 Homebrew 6 is required. The Brewfile grants trust to its exact tap-qualified
 formulae and casks and rejects casks without SHA-256 checksums; it does not
