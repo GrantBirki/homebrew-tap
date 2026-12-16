@@ -1524,7 +1524,7 @@ casks:
     recipe_path: Casks/v/visual-studio-code.rb
     recipe_commit: 1498c45816b10052c2759e233501ba2fdd9e7972
     recipe_blob: b54ccd5bdf8f34a87baa1e60d2563e1d567d0199
-    local_file_sha256: efb9d2f3e26cb5dc660d7665eeed49125a8f79f4643525e0c59969cf086dc8e5
+    local_file_sha256: bc927f70871c9596c903bde2d076ca9ade2fc90da983c2f5f7da5f40c06360e0
     version: 1.150.0
     release_published_at: '2026-12-09T10:54:01Z'
     release_evidence:

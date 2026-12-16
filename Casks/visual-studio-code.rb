@@ -1,5 +1,6 @@
 cask "visual-studio-code" do
   arch arm: "darwin-arm64", intel: "darwin"
+
   version "1.150.0"
   sha256 arm:   "31a90ddefe68a95eb6164aa6e34e9fcbf565ca0fd500f9135fc85629ff1a8a33",
          intel: "ab9e4fff1b9c211697b417c034197f929c1ea05395919dbf06e76b9730a20669"
