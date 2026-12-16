@@ -873,6 +873,26 @@ casks:
     - Order shell completion stanzas to match Homebrew style.
     artifacts:
       default: ad8d7de35fb38e43184776cac6dfee05ca325caa0b6639a06a55e54e4b026620
+  aws-cli:
+    source_type: upstream-release
+    upstream_repository: aws/aws-cli
+    upstream_tag: 2.43.5
+    upstream_commit: 35ec0702b462a4e1aba8952402cece4fb85dce5c
+    local_file_sha256: 971fb62a8f310eccb6b2c16f533e71267bb3f5e9bd04059072fcad8705f6d511
+    version: 2.43.5
+    release_published_at: '2026-12-08T19:41:47Z'
+    release_evidence:
+      description: 'AWS package Last-Modified in GMT. Independently hashed the universal package and checked the AMZN Mobile LLC installer signature (94KV3E626L). Both aws and aws_completer passed strict signature and notarization checks on both architectures. Package-level Gatekeeper assessment returned an internal error and needs verification before installation.'
+      reference: https://awscli.amazonaws.com/AWSCLIV2-2.43.5.pkg
+    adopted_at: '2026-12-16T04:59:09Z'
+    adoption_commit: 534b584a7e18b508b9081bc891a65edbf7ad1b79
+    adoption_reason: 'Pin the official AWS CLI v2 installer for browser sign-in with short-lived credentials. The upstream portable build pins urllib3 2.6.3, affected by GHSA-qccp-gfcp-xxvc, GHSA-mf9v-mfxr-j63j, GHSA-8988-9cw3-xx77, GHSA-gh4c-6fx4-qh6g and GHSA-vxq7-64xx-v4gw.'
+    cooldown_exception:
+    legacy_baseline:
+    local_changes:
+    - Keep the cask optional and remove only AWS CLI symlinks and installer metadata outside the package receipt.
+    artifacts:
+      default: 8ed49f83b64b8de794aac3bf4d4c6220ce5942f6ab658348ac8e901a50f27730
   blender:
     source_type: homebrew-cask
     recipe_repository: Homebrew/homebrew-cask
