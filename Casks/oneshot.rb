@@ -1,6 +1,6 @@
 cask "oneshot" do
-  version "1.3.0"
-  sha256 "707f777cbdd3bd874cdaf96581750d8d9a8d03eec87baccfee82041550e435ca"
+  version "1.3.1"
+  sha256 "a873326a7df2dd34c5ff7fa767fee60894e09e6cab6fac53c2389a9807bf4822"
 
   url "https://github.com/grantbirki/oneshot/releases/download/v#{version}/OneShot.zip"
   name "OneShot"
